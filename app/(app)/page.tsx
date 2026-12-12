@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { useMe } from '@/components/Me';
 import { NetScene } from '@/components/NetScene';
 import { TargetList } from '@/components/TargetList';
 import { TargetForm } from '@/components/TargetForm';
@@ -41,6 +42,7 @@ function Kpi({ label, value, tone, icon }: { label: string; value: string | numb
 
 export default function HomePage() {
   const { data, error, refresh } = useApi<Overview>('/api/overview', 30_000);
+  const { me } = useMe();
   const [creating, setCreating] = useState(false);
 
   if (!data) return error ? <ErrorBox message={error} onRetry={refresh} /> : <Loading />;
@@ -63,7 +65,7 @@ export default function HomePage() {
               Última rodada automática: {ago(data.lastCronAt)}
             </p>
           </div>
-          <button className="btn btn-primary" onClick={() => setCreating(true)}><Icon name="plus" size={18} /> Novo ponto</button>
+          {me?.admin && <button className="btn btn-primary" onClick={() => setCreating(true)}><Icon name="plus" size={18} /> Novo ponto</button>}
         </div>
       </section>
 
@@ -91,8 +93,8 @@ export default function HomePage() {
       ) : (
         <div className="card p-8 text-center">
           <p className="text-lg font-bold">Nenhum ponto cadastrado</p>
-          <p className="mx-auto mt-1 max-w-md text-mute">Cadastre o IP externo de um MikroTik ou roteador. A primeira verificação é feita na hora.</p>
-          <button className="btn btn-primary mt-5" onClick={() => setCreating(true)}><Icon name="plus" size={18} /> Cadastrar ponto</button>
+          {me?.admin && <><p className="mx-auto mt-1 max-w-md text-mute">Cadastre o IP externo de um MikroTik ou roteador. A primeira verificação é feita na hora.</p>
+          <button className="btn btn-primary mt-5" onClick={() => setCreating(true)}><Icon name="plus" size={18} /> Cadastrar ponto</button></>}
         </div>
       )}
 

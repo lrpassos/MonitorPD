@@ -100,12 +100,42 @@ export interface AlertRow {
   message: string;
   telegram: string;
   whatsapp: string;
+  /** aparelhos que receberam a notificação */
+  push: number | null;
 }
 
 export interface AlertsInfo {
   channels: { telegram: boolean; whatsapp: boolean; probe: boolean };
   debounceMin: number;
   rows: AlertRow[];
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  email: string;
+  status: 'pending' | 'active' | 'disabled';
+  mustChange: boolean;
+  createdAt: string;
+  lastLogin: string | null;
+}
+
+export interface Me {
+  admin: boolean;
+  name: string;
+  mustChange: boolean;
+  /** pontos fora do ar com alarme disparado */
+  alarms: { id: string; name: string; host: string; at: string }[];
+  /** nomes aguardando aprovação (só para o administrador) */
+  pending: string[];
+}
+
+export interface PushItem {
+  tag: string;
+  title: string;
+  body: string;
+  url: string;
+  alarm: boolean;
 }
 
 export interface ReportRow {

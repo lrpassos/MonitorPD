@@ -20,7 +20,7 @@ Importe o repositório e, antes do deploy, cadastre as variáveis (a lista compl
 | Variável | O que colocar |
 |---|---|
 | `DATABASE_URL` | o endereço do passo 1 |
-| `APP_PASSWORD` | a senha para entrar no sistema |
+| `APP_PASSWORD` | a senha do administrador |
 | `AUTH_SECRET` | texto aleatório com 32 ou mais caracteres |
 | `CRON_SECRET` | outro texto aleatório, com 16 ou mais, só letras e números |
 
@@ -52,7 +52,12 @@ O painel avisa se essa verificação parar por mais de 10 minutos.
 
 Depois, use **Alertas > Enviar teste**.
 
-### 6. Instalar
+**Notificação no celular e no computador:** não precisa configurar nada na Vercel. Em cada aparelho, abra **Alertas > Ativar notificações**. Na queda, o aviso toca de novo a cada minuto, por até 5 minutos, até ser desligado. Com o app aberto, o alarme toca por 5 segundos ou até desligar, como você escolher. No iPhone, só funciona com o app instalado.
+
+### 6. Pessoas com acesso
+O administrador entra por **Sou o administrador**, com a `APP_PASSWORD`. As outras pessoas usam **Criar conta** e só entram depois de aprovadas na tela **ADM**. O limite é de 5 pessoas ativas, e elas só visualizam e recebem alertas.
+
+### 7. Instalar
 No celular, abra o site e escolha **Adicionar à tela inicial**. No computador, use o ícone de instalar na barra de endereço do Chrome ou do Edge.
 
 ## Preparar o MikroTik sem abrir nenhum serviço

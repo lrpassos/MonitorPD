@@ -7,6 +7,7 @@ import type { OverviewTarget } from '@/lib/types';
 import { send } from '@/lib/useApi';
 import { PulseBars } from './Charts';
 import { Icon } from './Icon';
+import { useMe } from './Me';
 import { StatusPill } from './ui';
 
 const GLOW = {
@@ -17,6 +18,7 @@ const GLOW = {
 };
 
 export function TargetCard({ t, onChange }: { t: OverviewTarget; onChange: () => void }) {
+  const { me } = useMe();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
 
@@ -46,7 +48,7 @@ export function TargetCard({ t, onChange }: { t: OverviewTarget; onChange: () =>
 
       <div className="mt-3 flex items-center justify-between gap-2">
         <StatusPill status={t.status} active={t.active} />
-        {t.active && (
+        {t.active && me?.admin && (
           <button className="relative z-10 grid size-9 place-items-center rounded-full border border-line bg-panel-2/70 hover:bg-panel-2" onClick={check} disabled={busy}
             title="Verificar agora" aria-label={`Verificar ${t.name} agora`}>
             <span className={busy ? 'spin' : ''}><Icon name="refresh" size={16} /></span>

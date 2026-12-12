@@ -23,9 +23,9 @@ function connect(): Sql {
   });
 }
 
-/** Cria as tabelas sozinho no primeiro uso. */
+/** Cria ou atualiza as tabelas sozinho. Confere pela tabela mais nova do esquema. */
 async function ensureSchema(sql: Sql) {
-  const [row] = await sql`select to_regclass('public.np_meta') is not null as ok`;
+  const [row] = await sql`select to_regclass('public.np_push') is not null as ok`;
   if (row.ok) return;
   await sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(728401)`;

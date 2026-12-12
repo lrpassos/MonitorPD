@@ -2,6 +2,7 @@ import { db, TZ } from './db';
 import { diagnose, explain, summarize, WINDOW } from './diagnosis';
 import { duration } from './format';
 import { alertText, notify } from './notify';
+import { pushTo, repeatAlarms } from './push';
 import { InconclusiveError, probe, selfOnline, type ProbeResult } from './probe';
 import type { Reading, Status, Target } from './types';
 
@@ -79,6 +80,7 @@ async function record(probed: Target, result: ProbeResult): Promise<PendingAlert
           values (${t.id}, ${event}, ${at}, ${text}) returning id::int`;
         pending = { id: row.id, text, targetId: t.id, from: notified, to: v.status };
         notified = v.status;
+        if (event === 'queda') await tx`update np_targets set alarm_at = ${at} where id = ${t.id}`;
       }
     }
 
@@ -90,10 +92,10 @@ async function record(probed: Target, result: ProbeResult): Promise<PendingAlert
 
 async function deliver(a: PendingAlert) {
   const sql = await db();
-  const r = await notify(a.text);
-  await sql`update np_alerts set telegram = ${r.telegram}, whatsapp = ${r.whatsapp} where id = ${a.id}`;
+  const [r, devices] = await Promise.all([notify(a.text), pushTo('all')]);
+  await sql`update np_alerts set telegram = ${r.telegram}, whatsapp = ${r.whatsapp}, push = ${devices} where id = ${a.id}`;
   // Nenhum canal entregou: volta o status avisado, para tentar de novo.
-  if (r.undelivered) {
+  if (r.undelivered && !devices) {
     await sql`update np_targets set notified_status = ${a.from} where id = ${a.targetId} and notified_status = ${a.to}`;
   }
 }
@@ -144,6 +146,7 @@ async function checkAll(targets: Target[]): Promise<Outcome[]> {
 export async function runDue() {
   const sql = await db();
   const t0 = Date.now();
+  await repeatAlarms();
   let checked = 0;
   let failed = 0;
   let problems = 0;

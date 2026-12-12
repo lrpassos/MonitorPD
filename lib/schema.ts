@@ -76,6 +76,36 @@ create table if not exists np_meta (
   at timestamptz not null default now()
 );
 
+alter table np_meta add column if not exists value text;
+alter table np_targets add column if not exists alarm_at timestamptz;
+alter table np_alerts add column if not exists push integer;
+
+create table if not exists np_users (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text not null unique,
+  status text not null default 'pending' check (status in ('pending','active','disabled')),
+  secret text not null,
+  must_change boolean not null default false,
+  ver integer not null default 1,
+  failed integer not null default 0,
+  locked_until timestamptz,
+  created_at timestamptz not null default now(),
+  last_login timestamptz
+);
+
+-- user_id vazio = aparelho do administrador
+create table if not exists np_push (
+  endpoint text primary key,
+  user_id uuid references np_users(id) on delete cascade,
+  device text not null,
+  test boolean not null default false,
+  seen_at timestamptz not null default now(),
+  silenced_at timestamptz
+);
+
+alter table np_users enable row level security;
+alter table np_push enable row level security;
 alter table np_targets enable row level security;
 alter table np_readings enable row level security;
 alter table np_daily enable row level security;

@@ -1,8 +1,11 @@
-// Sessão de login com senha única. Usa só Web Crypto, para funcionar no middleware.
-// Cookie: validade . assinatura. A assinatura inclui a senha: trocar APP_PASSWORD
-// derruba na hora todas as sessões antigas.
+// Sessão de login. Usa só Web Crypto, para funcionar no middleware.
+// Cookie: validade . dono . versão . assinatura
+//   dono   = "admin" ou o id da pessoa
+//   versão = muda quando a senha da pessoa muda ou a conta é desativada
+// A assinatura inclui a APP_PASSWORD: trocá-la derruba todas as sessões.
 
 export const SESSION_COOKIE = 'np_session';
+export const ADMIN_ID = 'admin';
 const SESSION_DAYS = 180;
 
 const encoder = new TextEncoder();
@@ -33,28 +36,35 @@ function secrets() {
   return { secret, password };
 }
 
-function sign(exp: string) {
+function sign(body: string) {
   const { secret, password } = secrets();
-  return hmacHex(`${exp}|${password}`, secret);
+  return hmacHex(`${body}|${password}`, secret);
 }
 
-export async function checkPassword(input: string): Promise<boolean> {
+export async function checkMaster(input: string): Promise<boolean> {
   return sameSecret(input, secrets().password);
 }
 
-export async function createSession(): Promise<string> {
-  const exp = String(Date.now() + SESSION_DAYS * 86_400_000);
-  return `${exp}.${await sign(exp)}`;
+export interface Session {
+  uid: string;
+  ver: number;
 }
 
-export async function verifySession(token: string | undefined): Promise<boolean> {
-  const [exp, sig, extra] = (token ?? '').split('.');
-  if (!exp || !sig || extra !== undefined) return false;
-  if (!(Number(exp) > Date.now())) return false;
+export async function createSession({ uid, ver }: Session): Promise<string> {
+  const body = `${Date.now() + SESSION_DAYS * 86_400_000}.${uid}.${ver}`;
+  return `${body}.${await sign(body)}`;
+}
+
+/** Confere assinatura e validade. Se a conta continua ativa, quem confere são as rotas (lib/users.ts). */
+export async function parseSession(token: string | undefined): Promise<Session | null> {
+  const parts = (token ?? '').split('.');
+  if (parts.length !== 4) return null;
+  const [exp, uid, ver, sig] = parts;
+  if (!(Number(exp) > Date.now())) return null;
   try {
-    return safeEqual(await sign(exp), sig);
+    return safeEqual(await sign(`${exp}.${uid}.${ver}`), sig) ? { uid, ver: Number(ver) } : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

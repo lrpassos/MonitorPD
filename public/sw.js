@@ -1,4 +1,4 @@
-// Só o necessário para instalar o app e avisar quando não há internet.
+// Service worker do MonitorPD: instala o app, avisa quando não há internet e mostra as notificações.
 // Nada é guardado em cache: dado de monitoramento precisa ser sempre atual.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
@@ -13,4 +13,80 @@ self.addEventListener('fetch', (e) => {
         ),
     ),
   );
+});
+
+async function api(action) {
+  const sub = await self.registration.pushManager.getSubscription();
+  const res = await fetch('/api/push', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, endpoint: sub && sub.endpoint }),
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  return res.json();
+}
+
+async function tellApp(type) {
+  const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const w of wins) w.postMessage({ type });
+  return wins;
+}
+
+// O aviso chega vazio; aqui o servidor diz o que mostrar.
+async function onPush() {
+  await tellApp('np-refresh');
+  let items = [];
+  try {
+    items = (await api('inbox')).items;
+  } catch {
+    /* sem internet ou sessão vencida: mostra o texto padrão */
+  }
+  if (!items.length) {
+    items = [{ tag: 'geral', title: 'MonitorPD', body: 'Há novidades no monitoramento. Toque para abrir.', url: '/', alarm: false }];
+  }
+  // A queda já acabou: tira o alarme antigo da tela.
+  if (!items.some((i) => i.tag === 'queda') && items.some((i) => i.tag.startsWith('ponto-'))) {
+    for (const n of await self.registration.getNotifications({ tag: 'queda' })) n.close();
+  }
+  for (const i of items) {
+    await self.registration.showNotification(i.title, {
+      body: i.body,
+      tag: i.tag,
+      renotify: true,
+      icon: '/icon-192.png',
+      badge: '/icon-badge.png',
+      requireInteraction: i.alarm,
+      vibrate: i.alarm ? [700, 250, 700, 250, 700, 250, 700, 250, 1000] : [200, 100, 200],
+      data: { url: i.url, alarm: i.alarm },
+      actions: i.alarm ? [{ action: 'silence', title: 'Desligar alarme' }, { action: 'open', title: 'Ver' }] : [],
+    });
+  }
+}
+self.addEventListener('push', (e) => e.waitUntil(onPush()));
+
+const silence = () => Promise.all([api('silence').catch(() => undefined), tellApp('np-silenced')]);
+
+self.addEventListener('notificationclick', (e) => {
+  const { url, alarm } = e.notification.data || {};
+  e.notification.close();
+  e.waitUntil(
+    (async () => {
+      if (e.action !== 'silence') {
+        const target = new URL(url || '/', self.location.origin).href;
+        const wins = await self.clients.matchAll({ type: 'window' });
+        if (wins[0]) {
+          await wins[0].focus();
+          await wins[0].navigate(target).catch(() => undefined);
+        } else {
+          await self.clients.openWindow(target);
+        }
+      }
+      if (alarm) await silence();
+    })(),
+  );
+});
+
+// Arrastar a notificação para o lado também desliga o alarme.
+self.addEventListener('notificationclose', (e) => {
+  if (e.notification.data && e.notification.data.alarm) e.waitUntil(silence());
 });
