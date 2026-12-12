@@ -37,7 +37,7 @@ export function TargetForm({ target, onClose, onSaved }: { target?: Target; onCl
     method: target?.method ?? ('tcp' as Method),
     port: target ? String(target.port ?? '') : '8291',
     intervalMin: String(target?.intervalMin ?? 2),
-    latencyLimitMs: String(target?.latencyLimitMs ?? 150),
+    latencyLimitMs: String(target?.latencyLimitMs ?? 200),
     failureLimit: String(target?.failureLimit ?? 3),
     flapLimit: String(target?.flapLimit ?? 4),
     refusedIsUp: target?.refusedIsUp ?? true,

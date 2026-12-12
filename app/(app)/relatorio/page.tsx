@@ -4,16 +4,13 @@ import { useMemo, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { ErrorBox, Loading } from '@/components/ui';
-import { dateTime, DIAGNOSIS_LABEL, duration, KIND_LABEL, monthLabel, ms, percent } from '@/lib/format';
+import { dateTime, DIAGNOSIS_LABEL, duration, KIND_LABEL, monthKey, monthLabel, ms, percent } from '@/lib/format';
 import type { Report } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 
 function lastMonths(n: number): string[] {
   const now = new Date();
-  return Array.from({ length: n }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  });
+  return Array.from({ length: n }, (_, i) => monthKey(new Date(now.getFullYear(), now.getMonth() - i, 1)));
 }
 
 function summaryText(r: Report): string {

@@ -36,6 +36,11 @@ export function ago(v: string | null): string {
   return s < 45 ? 'agora' : `há ${duration(s < 3600 ? s : Math.floor(s / 3600) * 3600)}`;
 }
 
+/** Mês atual no formato 2026-12. */
+export function monthKey(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export function monthLabel(month: string): string {
   const [y, m] = month.split('-').map(Number);
   const s = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });

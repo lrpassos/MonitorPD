@@ -15,7 +15,7 @@ function connect(): Sql {
   return postgres(url, {
     prepare: false, // exigido pelo "transaction pooler" do Supabase/Neon
     max: local ? 1 : 5,
-    idle_timeout: 20,
+    idle_timeout: 90, // reabrir a conexão custa caro quando o banco está longe
     connect_timeout: 10,
     ssl: local ? false : 'require',
     transform: { column: { from: postgres.toCamel } },
@@ -23,13 +23,28 @@ function connect(): Sql {
   });
 }
 
-/** Cria ou atualiza as tabelas sozinho. Confere pela tabela mais nova do esquema. */
+/** Aumente quando mudar lib/schema.ts ou precisar ajustar dados uma única vez. */
+const SCHEMA_VERSION = 4;
+
+async function currentVersion(sql: Sql): Promise<number> {
+  const [t] = await sql`select exists (select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'np_meta' and column_name = 'value') as ok`;
+  if (!t.ok) return 0;
+  const [row] = await sql`select value from np_meta where key = 'schema'`;
+  return Number(row?.value) || 0;
+}
+
+/** Cria ou atualiza as tabelas sozinho, no primeiro acesso depois de cada versão. */
 async function ensureSchema(sql: Sql) {
-  const [row] = await sql`select to_regclass('public.np_push') is not null as ok`;
-  if (row.ok) return;
+  if ((await currentVersion(sql)) >= SCHEMA_VERSION) return;
   await sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(728401)`;
     await tx.unsafe(SCHEMA);
+    const [row] = await tx`select value from np_meta where key = 'schema'`;
+    // v4: o limite padrão passou de 150 para 200 ms; quem usava outro valor fica como está.
+    if ((Number(row?.value) || 0) < 4) await tx`update np_targets set latency_limit_ms = 200 where latency_limit_ms = 150`;
+    await tx`insert into np_meta (key, value) values ('schema', ${String(SCHEMA_VERSION)})
+      on conflict (key) do update set value = excluded.value, at = now()`;
   });
 }
 

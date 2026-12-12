@@ -52,7 +52,7 @@ O painel avisa se essa verificação parar por mais de 10 minutos.
 
 Depois, use **Alertas > Enviar teste**.
 
-**Notificação no celular e no computador:** não precisa configurar nada na Vercel. Em cada aparelho, abra **Alertas > Ativar notificações**. Na queda, o aviso toca de novo a cada minuto, por até 5 minutos, até ser desligado. Com o app aberto, o alarme toca por 5 segundos ou até desligar, como você escolher. No iPhone, só funciona com o app instalado.
+**Notificação no celular e no computador:** não precisa configurar nada na Vercel. Em cada aparelho, abra **Alertas > Ativar notificações**. Na queda ou latência alta, o aviso toca de novo a cada minuto, por até 5 minutos, até ser desligado. Com o app aberto, o alarme toca por 5 segundos ou até desligar, como você escolher. No iPhone, só funciona com o app instalado.
 
 ### 6. Pessoas com acesso
 O administrador entra por **Sou o administrador**, com a `APP_PASSWORD`. As outras pessoas usam **Criar conta** e só entram depois de aprovadas na tela **ADM**. O limite é de 5 pessoas ativas, e elas só visualizam e recebem alertas.
@@ -87,7 +87,7 @@ cron-job.org (1 min) -> /api/cron/check -> probe (TCP, HTTP, HTTPS ou worker de 
 
 ### Regras
 - Uma verificação só falha depois de **duas tentativas** seguidas, de 4 s cada.
-- **Offline:** falhas seguidas até o limite do ponto. **Oscilação:** trocas entre resposta e falha nas últimas 10 leituras. **Latência alta:** mediana das 3 últimas respostas acima do limite, ou variação acima da metade dele. Um pico isolado não gera alerta.
+- **Offline:** falhas seguidas até o limite do ponto. **Oscilação:** trocas entre resposta e falha nas últimas 10 leituras. **Latência alta:** resposta acima do limite (padrão 200 ms), confirmada por uma segunda medição na mesma verificação. Normaliza após 3 respostas dentro do limite.
 - Cada ponto gera no máximo **2 alertas a cada 15 minutos**. Se o problema continuar, o aviso pendente sai depois.
 - Se a internet do próprio MonitorPD falhar, a leitura é descartada em vez de acusar queda geral.
 - **Disponibilidade** = tempo com resposta ÷ tempo medido. Períodos sem verificação não contam e aparecem na coluna Cobertura.

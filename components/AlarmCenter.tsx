@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { chime, getDuration, setSilenced, silencedUntil, startAlarm, stopAlarm, unlockSound } from '@/lib/alarm';
+import { STATUS_LABEL } from '@/lib/format';
 import { silenceDevice } from '@/lib/pushClient';
 import { Icon } from './Icon';
 import { useMe } from './Me';
 
-/** Janela de alarme (queda) e aviso de cadastro novo, com o app aberto em qualquer tela. */
+/** Janela de alarme (queda ou latência alta) e aviso de cadastro novo, com o app aberto em qualquer tela. */
 export function AlarmCenter() {
   const { me, refreshMe } = useMe();
   const [silenced, setLocal] = useState<number | null>(null);
@@ -45,7 +46,7 @@ export function AlarmCenter() {
     };
   }, [refreshMe]);
 
-  // Queda nova: toca. Tudo voltou ou foi desligado: para.
+  // Problema novo: toca. Tudo voltou ou foi desligado: para.
   useEffect(() => {
     if (!newest) return;
     startAlarm(getDuration());
@@ -75,10 +76,10 @@ export function AlarmCenter() {
       <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-5 backdrop-blur-sm print:hidden">
         <div role="alertdialog" aria-labelledby="alarm-title" className="card w-full max-w-md border-bad/60! bg-panel! p-7 text-center shadow-[0_0_70px_rgb(255_107_120/0.35)]">
           <span className="live mx-auto grid size-20 place-items-center rounded-full bg-bad/20 text-bad"><Icon name="bell" size={42} /></span>
-          <h2 id="alarm-title" className="mt-4 text-2xl font-extrabold tracking-tight">{alarms.length === 1 ? 'Ponto fora do ar' : `${alarms.length} pontos fora do ar`}</h2>
+          <h2 id="alarm-title" className="mt-4 text-2xl font-extrabold tracking-tight">{alarms.length > 1 ? `${alarms.length} pontos com problema` : alarms[0].status === 'offline' ? 'Ponto fora do ar' : 'Conexão ruim'}</h2>
           <ul className="mt-3 max-h-48 space-y-1 overflow-auto">
             {alarms.map((a) => (
-              <li key={a.id}><Link href={`/pontos/${a.id}`} onClick={off} className="font-bold text-sky hover:underline">{a.name}</Link> <span className="font-mono text-sm text-mute">{a.host}</span></li>
+              <li key={a.id}><Link href={`/pontos/${a.id}`} onClick={off} className="font-bold text-sky hover:underline">{a.name}</Link> <span className="font-mono text-sm text-mute">{a.host}</span>{alarms.length > 1 && <span className="text-sm"> {STATUS_LABEL[a.status]}</span>}</li>
             ))}
           </ul>
           <button ref={button} className="btn btn-primary mt-6 w-full text-base!" onClick={off}>Desligar alarme</button>

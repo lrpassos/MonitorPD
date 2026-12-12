@@ -73,8 +73,8 @@ export async function requireAdmin() {
 export async function getMe(): Promise<Me> {
   const who = await requireUser({ allowMustChange: true });
   const sql = await db();
-  const alarms = await sql<Me['alarms']>`select id, name, host, alarm_at as at from np_targets
-    where active and status = 'offline' and alarm_at > now() - interval '24 hours' order by alarm_at desc`;
+  const alarms = await sql<Me['alarms']>`select id, name, host, status, alarm_at as at from np_targets
+    where active and status in ('offline', 'degraded') and alarm_at > now() - interval '24 hours' order by alarm_at desc`;
   const pending = who.admin ? await sql<{ name: string }[]>`select name from np_users where status = 'pending' order by created_at desc` : [];
   return {
     admin: who.admin,

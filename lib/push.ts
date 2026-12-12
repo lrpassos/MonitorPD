@@ -10,7 +10,7 @@ import type { Who } from './users';
 // o que mostrar (inbox). Assim não é preciso criptografar nada nem usar biblioteca extra.
 // As chaves (VAPID) são geradas na primeira vez e ficam guardadas no banco.
 
-/** A queda toca de novo a cada rodada (1 min) durante este tempo, até ser desligada no aparelho. */
+/** O alarme toca de novo a cada rodada (1 min) durante este tempo, até ser desligada no aparelho. */
 const REPEAT_MIN = 5;
 
 interface Keys {
@@ -91,13 +91,13 @@ export async function pushTo(who: 'all' | 'admin'): Promise<number> {
   }
 }
 
-/** Queda recente e ainda não desligada no aparelho: toca de novo. */
+/** Alarme recente e ainda não desligado no aparelho: toca de novo. */
 export async function repeatAlarms(): Promise<void> {
   try {
     const sql = await db();
     const subs = await sql<{ endpoint: string }[]>`select p.endpoint from np_push p left join np_users u on u.id = p.user_id
       where (p.user_id is null or u.status = 'active') and exists (
-        select 1 from np_targets t where t.active and t.status = 'offline'
+        select 1 from np_targets t where t.active and t.status in ('offline', 'degraded')
           and t.alarm_at between now() - ${REPEAT_MIN} * interval '1 minute' and now() - interval '40 seconds'
           and t.alarm_at > coalesce(p.silenced_at, '-infinity'))`;
     await ring(subs.map((s) => s.endpoint));
@@ -154,27 +154,28 @@ export async function inbox(who: Who, endpoint: unknown): Promise<PushItem[]> {
     items.push({ tag: 'teste', title: '🔔 Teste do MonitorPD', body: 'As notificações estão funcionando neste aparelho.', url: '/alertas', alarm: true });
   }
 
-  const down = await sql<{ id: string; name: string; host: string }[]>`select id, name, host from np_targets
-    where active and status = 'offline' and alarm_at > now() - ${REPEAT_MIN + 1} * interval '1 minute'
+  const down = await sql<{ id: string; name: string; host: string; status: string; ms: number | null }[]>`select id, name, host, status, last_latency_ms as ms
+    from np_targets where active and status in ('offline', 'degraded') and alarm_at > now() - ${REPEAT_MIN + 1} * interval '1 minute'
       and alarm_at > coalesce(${me.silencedAt}::timestamptz, '-infinity') order by alarm_at desc`;
   if (down.length) {
     const one = down.length === 1;
+    const off = down.some((d) => d.status === 'offline');
     items.push({
-      tag: 'queda',
-      title: one ? `🔴 Fora do ar: ${down[0].name}` : `🔴 ${down.length} pontos fora do ar`,
-      body: one ? `${down[0].host} parou de responder.` : down.map((d) => d.name).join(', '),
+      tag: 'alarme',
+      title: one ? (off ? `🔴 Fora do ar: ${down[0].name}` : `🟠 Conexão ruim: ${down[0].name}`) : `${off ? '🔴' : '🟠'} ${down.length} pontos com problema`,
+      body: one ? (off ? `${down[0].host} parou de responder.` : `${down[0].host} está lento ou oscilando${down[0].ms === null ? '' : `, resposta de ${Math.round(down[0].ms)} ms`}.`) : down.map((d) => d.name).join(', '),
       url: one ? `/pontos/${down[0].id}` : '/',
       alarm: true,
     });
   }
 
-  const news = await sql<{ at: Date; event: string; name: string; id: string; message: string }[]>`select a.at, a.event, t.name, t.id, a.message
+  const news = await sql<{ at: Date; name: string; id: string; message: string }[]>`select a.at, t.name, t.id, a.message
     from np_alerts a join np_targets t on t.id = a.target_id
-    where a.at > ${me.seenAt} and a.at > now() - interval '1 hour' and a.event in ('degradacao', 'recuperacao') order by a.at desc limit 5`;
+    where a.at > ${me.seenAt} and a.at > now() - interval '1 hour' and a.event = 'recuperacao' order by a.at desc limit 5`;
   for (const a of [...news].reverse()) {
     items.push({
       tag: `ponto-${a.id}`,
-      title: a.event === 'recuperacao' ? `🟢 Voltou: ${a.name}` : `🟠 Degradação: ${a.name}`,
+      title: `🟢 Normalizou: ${a.name}`,
       body: a.message.split('\nResumo: ')[1] ?? '',
       url: `/pontos/${a.id}`,
       alarm: false,

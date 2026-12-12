@@ -80,7 +80,7 @@ async function record(probed: Target, result: ProbeResult): Promise<PendingAlert
           values (${t.id}, ${event}, ${at}, ${text}) returning id::int`;
         pending = { id: row.id, text, targetId: t.id, from: notified, to: v.status };
         notified = v.status;
-        if (event === 'queda') await tx`update np_targets set alarm_at = ${at} where id = ${t.id}`;
+        if (event !== 'recuperacao') await tx`update np_targets set alarm_at = ${at} where id = ${t.id}`;
       }
     }
 

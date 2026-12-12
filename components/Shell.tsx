@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { monthKey } from '@/lib/format';
 import { disablePush } from '@/lib/pushClient';
+import { preload } from '@/lib/useApi';
 import { APP_VERSION } from '@/lib/version';
 import { AlarmCenter } from './AlarmCenter';
 import { Icon } from './Icon';
@@ -35,6 +37,16 @@ function Layout({ children }: { children: ReactNode }) {
   const nav = me?.admin ? [...NAV, ['/admin', 'ADM', 'users']] : NAV;
   const active = (href: string) => (href === '/' ? path === '/' || path.startsWith('/pontos') : path.startsWith(href));
   const badge = (href: string) => href === '/admin' && <Badge n={me?.pending.length ?? 0} />;
+
+  // Deixa as outras telas prontas, para abrirem na hora.
+  const ready = !!me && !me.mustChange;
+  const admin = !!me?.admin;
+  useEffect(() => {
+    if (!ready) return;
+    const urls = ['/api/overview', '/api/incidents', `/api/report?month=${monthKey()}`, '/api/alerts', ...(admin ? ['/api/admin'] : [])];
+    const timer = setTimeout(() => urls.forEach(preload), 300);
+    return () => clearTimeout(timer);
+  }, [ready, admin]);
 
   if (me?.mustChange) return <NewPassword />;
   return (

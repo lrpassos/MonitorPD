@@ -12,8 +12,8 @@ const TEXT: Record<State, string> = {
   unsupported: 'Este navegador não recebe notificações. Use o Chrome ou o Edge.',
   ios: 'No iPhone, primeiro instale o app: toque em Compartilhar, depois em "Adicionar à Tela de Início", e abra o MonitorPD por lá.',
   denied: 'As notificações estão bloqueadas para o MonitorPD. Libere nas configurações do navegador ou do celular e volte aqui.',
-  off: 'Receba um aviso quando um ponto cair ou voltar, mesmo com a tela bloqueada e o app fechado.',
-  on: 'Ativadas neste aparelho. Em uma queda, o aviso toca de novo a cada minuto, por até 5 minutos, até você desligar.',
+  off: 'Receba um aviso quando um ponto cair, passar do limite de latência ou voltar, mesmo com a tela bloqueada e o app fechado.',
+  on: 'Ativadas neste aparelho. Em queda ou latência alta, o aviso toca de novo a cada minuto, por até 5 minutos, até você desligar.',
 };
 
 /** Liga as notificações e escolhe o som neste aparelho. */

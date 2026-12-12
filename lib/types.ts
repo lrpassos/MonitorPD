@@ -124,8 +124,8 @@ export interface Me {
   admin: boolean;
   name: string;
   mustChange: boolean;
-  /** pontos fora do ar com alarme disparado */
-  alarms: { id: string; name: string; host: string; at: string }[];
+  /** pontos com problema e alarme disparado */
+  alarms: { id: string; name: string; host: string; at: string; status: Status }[];
   /** nomes aguardando aprovação (só para o administrador) */
   pending: string[];
 }

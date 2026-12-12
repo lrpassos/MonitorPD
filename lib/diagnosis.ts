@@ -18,19 +18,6 @@ export function metricsOf(readings: Pick<Reading, 'ok' | 'latencyMs'>[]): Metric
   };
 }
 
-const median = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0;
-
-/** Latência e variação típicas agora. Usa medianas para um pico isolado não virar alerta. */
-function typical(recent: Reading[]) {
-  const lat = recent.flatMap((r) => (r.ok && r.latencyMs !== null ? [r.latencyMs] : []));
-  const last = lat.slice(0, 6);
-  return {
-    count: lat.length,
-    latency: median(lat.slice(0, 3)),
-    jitter: last.length >= 5 ? median(last.slice(1).map((v, i) => Math.abs(v - last[i]))) : 0,
-  };
-}
-
 /** Falhas seguidas a partir da leitura mais nova. */
 function failStreak(recent: Reading[]): number {
   const firstOk = recent.findIndex((r) => r.ok);
@@ -59,12 +46,10 @@ export function diagnose(t: Limits, recent: Reading[]): Verdict {
   // Falhou, mas ainda não atingiu o limite: espera confirmar antes de mudar o status.
   if (!now.ok) return { status: t.status, diagnosis: t.diagnosis, since: now.at };
 
-  const m = typical(recent);
-  if (m.count >= 3) {
-    // Já degradado: exige folga de 15% para normalizar, evitando vai e volta no limite.
-    const limit = t.latencyLimitMs * (t.diagnosis === 'latencia_alta' ? 0.85 : 1);
-    if (m.latency > limit || m.jitter > limit / 2) return { status: 'degraded', diagnosis: 'latencia_alta', since: now.at };
-  }
+  // Acima do limite: avisa na hora (a verificação já mediu duas vezes, veja probe.ts).
+  // Para normalizar, exige 3 respostas seguidas dentro do limite, evitando vai e volta.
+  const good = recent.filter((r) => r.ok).slice(0, t.diagnosis === 'latencia_alta' ? 3 : 1);
+  if (good.some((r) => (r.latencyMs ?? 0) > t.latencyLimitMs)) return { status: 'degraded', diagnosis: 'latencia_alta', since: now.at };
   return { status: 'online', diagnosis: null, since: now.at };
 }
 
@@ -79,8 +64,9 @@ export function summarize(d: DiagnosisType, t: Pick<Target, 'latencyLimitMs'>, r
     const fails = recent.filter((r) => !r.ok).length / Math.max(1, recent.length);
     return `Alternando entre resposta e falha: ${Math.round(fails * 100)}% de falha nas últimas ${recent.length} verificações.`;
   }
-  const m = typical(recent);
-  return `Resposta típica de ${Math.round(m.latency)} ms (limite ${t.latencyLimitMs} ms), com variação de ${Math.round(m.jitter)} ms.`;
+  const last = recent.filter((r) => r.ok).slice(0, 3);
+  const { max } = metricsOf(last);
+  return `Resposta chegou a ${Math.round(max ?? 0)} ms (limite ${t.latencyLimitMs} ms). Última: ${Math.round(last[0]?.latencyMs ?? 0)} ms.`;
 }
 
 /** Explicação em português simples, com causas e o que conferir. */
@@ -109,7 +95,7 @@ export function explain(d: DiagnosisType, kind: Kind): DiagnosisText {
   if (d === 'latencia_alta') {
     return {
       title: 'Latência alta ou degradação externa',
-      explain: 'O ponto responde, mas devagar ou com tempo de resposta muito irregular.',
+      explain: 'O ponto responde, mas o tempo de resposta passou do limite.',
       causes: [
         'Link do local saturado (backup, atualização, câmeras, downloads)',
         'Congestionamento na rota da operadora',

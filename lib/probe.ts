@@ -12,7 +12,7 @@ export interface ProbeResult {
   error: string | null;
 }
 
-export type ProbeTarget = Pick<Target, 'host' | 'method' | 'port' | 'refusedIsUp'>;
+export type ProbeTarget = Pick<Target, 'host' | 'method' | 'port' | 'refusedIsUp' | 'latencyLimitMs'>;
 
 /** O problema é da checagem (e não do ponto): a leitura não deve ser gravada. */
 export class InconclusiveError extends Error {}
@@ -116,7 +116,7 @@ async function once(t: ProbeTarget): Promise<ProbeResult> {
   return web(secure, t.host, ip, t.port ?? (secure ? 443 : 80), t.refusedIsUp);
 }
 
-/** Verifica um ponto. Só considera falha se duas tentativas seguidas falharem. */
+/** Verifica um ponto. Falha ou lentidão só valem se a segunda tentativa confirmar. */
 export async function probe(t: ProbeTarget): Promise<ProbeResult> {
   let last: ProbeResult = { ok: false, latencyMs: null, error: null };
   for (let i = 0; i < 2; i++) {
@@ -128,6 +128,10 @@ export async function probe(t: ProbeTarget): Promise<ProbeResult> {
       last = { ok: false, latencyMs: null, error: e.message };
     }
     if (last.ok) break;
+  }
+  if (last.ok && (last.latencyMs ?? 0) > t.latencyLimitMs) {
+    const again = await once(t).catch(() => null);
+    if (again?.ok && again.latencyMs !== null && again.latencyMs < last.latencyMs!) last = again;
   }
   return last;
 }

@@ -44,9 +44,9 @@ async function onPush() {
   if (!items.length) {
     items = [{ tag: 'geral', title: 'MonitorPD', body: 'Há novidades no monitoramento. Toque para abrir.', url: '/', alarm: false }];
   }
-  // A queda já acabou: tira o alarme antigo da tela.
-  if (!items.some((i) => i.tag === 'queda') && items.some((i) => i.tag.startsWith('ponto-'))) {
-    for (const n of await self.registration.getNotifications({ tag: 'queda' })) n.close();
+  // O problema já acabou: tira o alarme antigo da tela.
+  if (!items.some((i) => i.tag === 'alarme') && items.some((i) => i.tag.startsWith('ponto-'))) {
+    for (const n of await self.registration.getNotifications({ tag: 'alarme' })) n.close();
   }
   for (const i of items) {
     await self.registration.showNotification(i.title, {

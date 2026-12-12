@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { useMe } from '@/components/Me';
 import { ErrorBox, Loading } from '@/components/ui';
@@ -39,7 +39,11 @@ export default function AdminPage() {
 
   // Chegou cadastro novo com a tela aberta: recarrega.
   const waiting = me?.pending.length;
-  useEffect(() => { void refresh(); }, [waiting, refresh]);
+  const before = useRef(waiting);
+  useEffect(() => {
+    if (before.current !== undefined && before.current !== waiting) void refresh();
+    before.current = waiting;
+  }, [waiting, refresh]);
 
   if (!data) return error ? <ErrorBox message={error} onRetry={refresh} /> : <Loading />;
 
