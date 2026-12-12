@@ -14,7 +14,7 @@ export function PulseBars({ readings, limit }: { readings: Reading[]; limit: num
   const fails = readings.filter((r) => !r.ok).length;
   const W = 180;
   return (
-    <svg viewBox={`0 0 ${W} 48`} className="h-12 w-45 min-w-0 shrink" role="img" aria-label={`Últimas ${readings.length} leituras, ${fails} com falha`}>
+    <svg viewBox={`0 0 ${W} 48`} className="h-9 w-34 min-w-0 shrink" role="img" aria-label={`Últimas ${readings.length} leituras, ${fails} com falha`}>
       {readings.map((r, i) => {
         const x = W - (readings.length - i) * 6;
         const h = r.ok ? Math.max(4, ((r.latencyMs ?? 0) / top) * 46) : 46;

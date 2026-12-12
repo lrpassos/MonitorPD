@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { NetScene } from '@/components/NetScene';
-import { TargetCard } from '@/components/TargetCard';
+import { TargetList } from '@/components/TargetList';
 import { TargetForm } from '@/components/TargetForm';
 import { ErrorBox, Loading } from '@/components/ui';
 import { ago, percent } from '@/lib/format';
@@ -86,10 +86,7 @@ export default function HomePage() {
             <Kpi label="Offline" value={count('offline')} tone="text-bad" icon="off" />
             <Kpi label="Disponível no mês" value={percent(data.uptimeMonth)} tone="text-sky" icon="gauge" />
           </div>
-          <h2 className="mb-3 text-xl font-bold">Pontos monitorados</h2>
-          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-            {sorted.map((t) => <TargetCard key={t.id} t={t} onChange={refresh} />)}
-          </div>
+          <TargetList targets={sorted} onChange={refresh} />
         </>
       ) : (
         <div className="card p-8 text-center">

@@ -34,36 +34,35 @@ export function TargetCard({ t, onChange }: { t: OverviewTarget; onChange: () =>
   }
 
   return (
-    <article className={`card relative flex min-w-0 flex-col p-5 transition-transform hover:-translate-y-0.5 ${GLOW[t.active ? t.status : 'unknown']}`}>
-      <div className="flex items-start gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-linear-to-br from-brand to-royal text-white"><Icon name={t.kind} size={24} /></span>
-        <div className="min-w-0 flex-1">
+    <article className={`card relative flex min-w-0 flex-col p-3.5 transition-transform hover:-translate-y-0.5 ${GLOW[t.active ? t.status : 'unknown']}`}>
+      <div className="flex items-center gap-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-linear-to-br from-brand to-royal text-white" title={KIND_LABEL[t.kind]}><Icon name={t.kind} size={20} /></span>
+        <div className="min-w-0 flex-1 leading-tight">
           {/* o link cobre o cartão inteiro */}
-          <Link href={`/pontos/${t.id}`} className="block truncate text-lg font-bold after:absolute after:inset-0 after:rounded-[18px]">{t.name}</Link>
-          <div className="truncate text-sm text-mute">{KIND_LABEL[t.kind]}, <span className="font-mono">{t.host}</span></div>
+          <Link href={`/pontos/${t.id}`} title={t.name} className="block truncate font-bold after:absolute after:inset-0 after:rounded-[18px]">{t.name}</Link>
+          <div className="truncate font-mono text-xs text-mute">{t.host}</div>
         </div>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between gap-2">
         <StatusPill status={t.status} active={t.active} />
-      </div>
-
-      <div className="mt-4 flex items-end justify-between gap-4">
-        <div>
-          <div className="text-3xl font-extrabold tracking-tight">{ms(t.lastLatencyMs)}</div>
-          <div className="text-xs text-mute">latência, limite {t.latencyLimitMs} ms</div>
-        </div>
-        <PulseBars readings={t.readings} limit={t.latencyLimitMs} />
-      </div>
-
-      {t.active && t.diagnosis && <p className="mt-3 text-sm"><strong>{DIAGNOSIS_LABEL[t.diagnosis]}.</strong> {t.summary}</p>}
-      {problem && <p role="alert" className="mt-3 text-sm text-warn">{problem}</p>}
-
-      <div className="mt-auto flex items-center justify-between gap-3 pt-4 text-sm text-mute">
-        <span><strong className="text-ink">{percent(t.uptimeMonth)}</strong> no mês, visto {ago(t.lastCheckAt)}</span>
         {t.active && (
-          <button className="btn relative z-10 px-3.5!" onClick={check} disabled={busy} aria-label={`Verificar ${t.name} agora`}>
-            <span className={busy ? 'spin' : ''}><Icon name="refresh" size={16} /></span> {busy ? 'Verificando' : 'Verificar'}
+          <button className="relative z-10 grid size-9 place-items-center rounded-full border border-line bg-panel-2/70 hover:bg-panel-2" onClick={check} disabled={busy}
+            title="Verificar agora" aria-label={`Verificar ${t.name} agora`}>
+            <span className={busy ? 'spin' : ''}><Icon name="refresh" size={16} /></span>
           </button>
         )}
       </div>
+
+      <div className="mt-3 flex items-end justify-between gap-3">
+        <div className="text-xl leading-none font-extrabold tracking-tight whitespace-nowrap" title={`Limite de ${t.latencyLimitMs} ms`}>{ms(t.lastLatencyMs)}</div>
+        <PulseBars readings={t.readings} limit={t.latencyLimitMs} />
+      </div>
+
+      {t.active && t.diagnosis && <p className="mt-2 line-clamp-2 text-xs" title={t.summary ?? ''}><strong>{DIAGNOSIS_LABEL[t.diagnosis]}.</strong> {t.summary}</p>}
+      {problem && <p role="alert" className="mt-2 text-xs text-warn">{problem}</p>}
+
+      <div className="mt-auto pt-2.5 text-xs text-mute"><strong className="text-ink">{percent(t.uptimeMonth)}</strong> no mês, visto {ago(t.lastCheckAt)}</div>
     </article>
   );
 }

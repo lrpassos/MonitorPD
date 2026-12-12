@@ -13,6 +13,8 @@ const PATHS: Record<string, string> = {
   play: 'M7 4.500v15l12-7.500z',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   back: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14M16.500 16.500L21 21',
   download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
   send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z',
