@@ -1,0 +1,181 @@
+import { db, TZ } from './db';
+import { diagnose, explain, summarize, WINDOW } from './diagnosis';
+import { duration } from './format';
+import { alertText, notify } from './notify';
+import { InconclusiveError, probe, selfOnline, type ProbeResult } from './probe';
+import type { Reading, Status, Target } from './types';
+
+const BATCH = 25;
+const BUDGET_MS = 10_000; // não começa lote novo depois disso (agendadores costumam esperar só 30 s)
+const MAX_ALERTS = 2; // por ponto, dentro da janela anti-repetição
+
+export const debounceMin = () => Math.max(1, Number(process.env.ALERT_DEBOUNCE_MINUTES) || 15);
+
+interface PendingAlert {
+  id: number;
+  text: string;
+  targetId: string;
+  from: Status;
+  to: Status;
+}
+
+/** Grava a leitura, atualiza status, incidente e resumo do dia. Devolve o alerta a enviar, se houver. */
+async function record(probed: Target, result: ProbeResult): Promise<PendingAlert | null> {
+  const sql = await db();
+  return sql.begin(async (tx): Promise<PendingAlert | null> => {
+    const [t] = await tx<Target[]>`select * from np_targets where id = ${probed.id} for update`;
+    // Pausado ou alterado enquanto a verificação rodava: descarta.
+    if (!t || !t.active || t.host !== probed.host || t.port !== probed.port || t.method !== probed.method) return null;
+
+    const at = new Date();
+    await tx`insert into np_readings (target_id, at, ok, latency_ms, error)
+      values (${t.id}, ${at}, ${result.ok}, ${result.latencyMs}, ${result.error})`;
+    const recent = await tx<Reading[]>`select at, ok, latency_ms, error from np_readings
+      where target_id = ${t.id} and at >= ${t.baselineAt} order by at desc, id desc limit ${WINDOW}`;
+
+    // Tempo coberto por esta leitura. Se a verificação automática parou, o buraco não conta.
+    const last = t.lastCheckAt && new Date(t.lastCheckAt) >= new Date(t.baselineAt) ? new Date(t.lastCheckAt).getTime() : null;
+    const covered = last === null ? 0 : Math.max(0, Math.min((at.getTime() - last) / 1000, t.intervalMin * 120));
+    await tx`insert into np_daily as d (target_id, day, checks, ok_checks, lat_sum, lat_max, monitored_s, offline_s)
+      values (${t.id}, (${at}::timestamptz at time zone ${TZ})::date, 1, ${result.ok ? 1 : 0}, ${result.latencyMs ?? 0},
+              ${result.latencyMs}, ${covered}, ${result.ok ? 0 : covered})
+      on conflict (target_id, day) do update set
+        checks = d.checks + 1, ok_checks = d.ok_checks + excluded.ok_checks, lat_sum = d.lat_sum + excluded.lat_sum,
+        lat_max = greatest(d.lat_max, excluded.lat_max), monitored_s = d.monitored_s + excluded.monitored_s,
+        offline_s = d.offline_s + excluded.offline_s`;
+
+    const v = diagnose(t, recent);
+    const summary = v.diagnosis ? summarize(v.diagnosis, t, recent) : '';
+    if (v.status !== t.status || v.diagnosis !== t.diagnosis) {
+      await tx`update np_incidents set ended_at = greatest(started_at, ${v.since}::timestamptz)
+        where target_id = ${t.id} and ended_at is null`;
+      if (v.diagnosis) {
+        await tx`insert into np_incidents (target_id, status, diagnosis, started_at, summary)
+          values (${t.id}, ${v.status}, ${v.diagnosis}, ${v.since}, ${summary})`;
+      }
+    }
+
+    // Compara com o último status AVISADO (e não com o anterior): assim, um alerta
+    // segurado pela janela anti-repetição sai depois, se o problema continuar.
+    let notified = t.notifiedStatus;
+    let pending: PendingAlert | null = null;
+    if (notified === 'unknown' && v.status === 'online') {
+      notified = 'online'; // ponto novo e saudável: não há o que avisar
+    } else if (v.status !== notified && v.status !== 'unknown') {
+      const [{ n }] = await tx<{ n: number }[]>`select count(*)::int as n from np_alerts
+        where target_id = ${t.id} and at > ${new Date(at.getTime() - debounceMin() * 60_000)}`;
+      if (n < MAX_ALERTS) {
+        const event = v.status === 'offline' ? 'queda' : v.status === 'degraded' ? 'degradacao' : 'recuperacao';
+        const [problem] = await tx<{ seconds: number }[]>`select extract(epoch from ended_at - started_at)::float8 as seconds
+          from np_incidents where target_id = ${t.id} and ended_at is not null order by ended_at desc, id desc limit 1`;
+        const back = [
+          problem && `O problema durou ${duration(problem.seconds)}.`,
+          result.latencyMs !== null && `Resposta atual: ${Math.round(result.latencyMs)} ms.`,
+        ].filter(Boolean).join(' ');
+        const text = v.diagnosis
+          ? alertText(event, t, at, explain(v.diagnosis, t.kind).title, summary)
+          : alertText(event, t, at, 'Ponto respondendo normalmente', back || 'Normalizado.');
+        const [row] = await tx<{ id: number }[]>`insert into np_alerts (target_id, event, at, message)
+          values (${t.id}, ${event}, ${at}, ${text}) returning id::int`;
+        pending = { id: row.id, text, targetId: t.id, from: notified, to: v.status };
+        notified = v.status;
+      }
+    }
+
+    await tx`update np_targets set status = ${v.status}, diagnosis = ${v.diagnosis}, notified_status = ${notified},
+      last_check_at = ${at}, last_latency_ms = ${result.latencyMs}, last_error = ${result.error} where id = ${t.id}`;
+    return pending;
+  });
+}
+
+async function deliver(a: PendingAlert) {
+  const sql = await db();
+  const r = await notify(a.text);
+  await sql`update np_alerts set telegram = ${r.telegram}, whatsapp = ${r.whatsapp} where id = ${a.id}`;
+  // Nenhum canal entregou: volta o status avisado, para tentar de novo.
+  if (r.undelivered) {
+    await sql`update np_targets set notified_status = ${a.from} where id = ${a.targetId} and notified_status = ${a.to}`;
+  }
+}
+
+interface Outcome {
+  target: Target;
+  result?: ProbeResult;
+  problem?: string;
+}
+
+async function check(target: Target): Promise<Outcome> {
+  try {
+    return { target, result: await probe(target) };
+  } catch (e) {
+    if (!(e instanceof InconclusiveError)) console.error('[probe]', e);
+    return { target, problem: e instanceof Error ? e.message : 'Erro na verificação' };
+  }
+}
+
+async function save(o: Outcome) {
+  try {
+    if (o.result) {
+      const alert = await record(o.target, o.result);
+      if (alert) await deliver(alert);
+    } else {
+      const sql = await db();
+      await sql`update np_targets set last_error = ${o.problem ?? null} where id = ${o.target.id}`;
+    }
+  } catch (e) {
+    console.error('[monitor]', o.target.id, e);
+    o.problem = 'Erro ao gravar a leitura';
+  }
+}
+
+async function checkAll(targets: Target[]): Promise<Outcome[]> {
+  let outcomes = await Promise.all(targets.map(check));
+  // Houve falha? Confirma que a internet do próprio MonitorPD está boa antes de acusar.
+  if (outcomes.some((o) => o.result && !o.result.ok) && !(await selfOnline())) {
+    outcomes = outcomes.map((o) =>
+      o.result && !o.result.ok ? { target: o.target, problem: 'O MonitorPD ficou sem internet e a leitura foi descartada' } : o,
+    );
+  }
+  await Promise.all(outcomes.map(save));
+  return outcomes;
+}
+
+/** Rodada automática: verifica todos os pontos cujo intervalo venceu. */
+export async function runDue() {
+  const sql = await db();
+  const t0 = Date.now();
+  let checked = 0;
+  let failed = 0;
+  let problems = 0;
+  do {
+    // A reserva é atômica: duas rodadas ao mesmo tempo não repetem o mesmo ponto.
+    const due = await sql<Target[]>`update np_targets
+      set next_check_at = now() + interval_min * interval '1 minute' - interval '15 seconds'
+      where id in (select id from np_targets where active and next_check_at <= now()
+                   order by next_check_at limit ${BATCH} for update skip locked)
+      returning *`;
+    if (!due.length) break;
+    for (const o of await checkAll(due)) {
+      checked++;
+      if (o.result && !o.result.ok) failed++;
+      if (o.problem) problems++;
+    }
+  } while (Date.now() - t0 < BUDGET_MS);
+  await sql`insert into np_meta (key, at) values ('cron', now()) on conflict (key) do update set at = now()`;
+  return { checked, failed, problems, ms: Date.now() - t0 };
+}
+
+/** Verificação manual de um ponto. */
+export async function runOne(target: Target): Promise<{ result?: ProbeResult; problem?: string }> {
+  const [{ result, problem }] = await checkAll([target]);
+  return { result, problem };
+}
+
+/** Limpeza diária das leituras detalhadas. O resumo por dia e os incidentes ficam. */
+export async function cleanup() {
+  const sql = await db();
+  const days = Math.max(2, Number(process.env.RETENTION_DAYS) || 45);
+  const readings = await sql`delete from np_readings where at < now() - ${days}::int * interval '1 day'`;
+  await sql`delete from np_alerts where at < now() - interval '1 year'`;
+  return { removed: readings.count };
+}

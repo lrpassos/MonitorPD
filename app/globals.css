@@ -1,0 +1,108 @@
+@import 'tailwindcss';
+
+/* Cores tiradas da logo PRODED: azul royal, azul vivo, prata e grafite. */
+@theme {
+  --color-bg: #071022;
+  --color-panel: #0e1b36;
+  --color-panel-2: #16284d;
+  --color-line: rgb(150 190 255 / 0.15);
+  --color-ink: #eef4ff;
+  --color-mute: #a3b3cf;
+  --color-royal: #2747d8;
+  --color-brand: #1ba3f8;
+  --color-sky: #5fd0ff;
+  --color-ok: #2fe08f;
+  --color-warn: #ffbe3d;
+  --color-bad: #ff6b78;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  body {
+    min-height: 100dvh;
+    color: var(--color-ink);
+    background:
+      radial-gradient(900px 520px at 85% -10%, rgb(27 163 248 / 0.22), transparent 60%),
+      radial-gradient(700px 500px at 0% 105%, rgb(39 71 216 / 0.28), transparent 60%),
+      var(--color-bg);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, summary, select { cursor: pointer; }
+  button:disabled { cursor: default; opacity: 0.5; }
+  :focus-visible { outline: 2px solid var(--color-sky); outline-offset: 2px; }
+  ::selection { background: var(--color-brand); color: #04101f; }
+}
+
+@layer components {
+  .card {
+    background: linear-gradient(150deg, rgb(26 48 94 / 0.72), rgb(12 24 48 / 0.82));
+    border: 1px solid var(--color-line);
+    border-radius: 18px;
+    backdrop-filter: blur(14px);
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 42px; padding: 8px 18px; border-radius: 999px;
+    border: 1px solid var(--color-line); background: rgb(22 40 77 / 0.8);
+    font-weight: 700; font-size: 14px; white-space: nowrap;
+    transition: background 0.15s, transform 0.1s, filter 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--color-panel-2); }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn-primary {
+    border-color: transparent; color: #04101f;
+    background: linear-gradient(135deg, #6ad6ff, #1ba3f8 70%);
+    box-shadow: 0 6px 24px rgb(27 163 248 / 0.35);
+  }
+  .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #8ee0ff, #3db3ff 70%); }
+  .btn-danger { color: var(--color-bad); }
+  .field {
+    width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 12px;
+    background: rgb(5 12 27 / 0.7); border: 1px solid var(--color-line);
+    font-size: 16px; /* menor que 16px faz o iPhone dar zoom */
+  }
+  .field:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 3px rgb(27 163 248 / 0.2); }
+  .field option { background: var(--color-panel); }
+  .data th { text-align: left; font-size: 12px; font-weight: 600; color: var(--color-mute); padding: 10px 12px; white-space: nowrap; }
+  .data td { padding: 12px; border-top: 1px solid var(--color-line); }
+  .data .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+}
+
+/* Cena do topo: pulsos correndo pela rede */
+.pulse-line { stroke-dasharray: 36 520; animation: travel 4.5s linear infinite; }
+.pulse-line.b { animation-duration: 6s; animation-delay: -2s; }
+.pulse-line.c { animation-duration: 5.2s; animation-delay: -3.4s; }
+@keyframes travel { from { stroke-dashoffset: 556; } to { stroke-dashoffset: 0; } }
+.ping { transform-box: fill-box; transform-origin: center; animation: ping-ring 2.8s ease-out infinite; }
+@keyframes ping-ring { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(2.6); opacity: 0; } }
+.live { animation: live 1.6s ease-in-out infinite; }
+@keyframes live { 50% { opacity: 0.35; } }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-line, .ping, .live { animation: none; }
+}
+
+/* Relatório impresso ou salvo em PDF: fundo branco, sem menus */
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  :root {
+    --color-ink: #10192b;
+    --color-mute: #4c5a72;
+    --color-line: #cfd7e4;
+    --color-ok: #0b7a48;
+    --color-warn: #8a5a00;
+    --color-bad: #c0202f;
+    --color-sky: #0b63b0;
+  }
+  html { color-scheme: light; }
+  body { background: #fff; }
+  .card { background: #fff; backdrop-filter: none; border-radius: 10px; break-inside: avoid; }
+  .card:has(table) { break-inside: auto; overflow: visible; }
+  .data tr { break-inside: avoid; }
+  .data td, .data th { padding: 6px 8px; font-size: 11px; }
+}

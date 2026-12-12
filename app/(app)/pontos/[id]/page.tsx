@@ -1,0 +1,138 @@
+'use client';
+
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { DayStrip, LatencyChart } from '@/components/Charts';
+import { Icon } from '@/components/Icon';
+import { IncidentList } from '@/components/IncidentList';
+import { TargetForm } from '@/components/TargetForm';
+import { ErrorBox, Loading, StatusPill } from '@/components/ui';
+import { ago, dateTime, KIND_LABEL, METHOD_LABEL, ms, percent } from '@/lib/format';
+import type { TargetDetail } from '@/lib/types';
+import { send, useApi } from '@/lib/useApi';
+
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="card p-4">
+      <div className="text-sm text-mute">{label}</div>
+      <div className="mt-1 text-2xl font-extrabold tracking-tight">{value}</div>
+      {hint && <div className="mt-0.5 text-xs text-mute">{hint}</div>}
+    </div>
+  );
+}
+
+export default function TargetPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { data, error, refresh } = useApi<TargetDetail>(`/api/targets/${id}`, 30_000);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [problem, setProblem] = useState('');
+
+  if (!data) return error ? <ErrorBox message={error} onRetry={refresh} /> : <Loading />;
+  const { target: t, metrics: m, diagnosis: d } = data;
+
+  async function act(name: string, fn: () => Promise<void>) {
+    setBusy(name);
+    setProblem('');
+    try {
+      await fn();
+    } catch (e) {
+      setProblem((e as Error).message);
+    }
+    setBusy('');
+  }
+
+  const check = () => act('check', async () => {
+    const r = await send<{ problem?: string }>('POST', `/api/targets/${id}/check`);
+    if (r.problem) setProblem(r.problem);
+    refresh();
+  });
+  const toggle = () => act('toggle', async () => {
+    await send('PATCH', `/api/targets/${id}`, { active: !t.active });
+    refresh();
+  });
+  const remove = () => {
+    if (!window.confirm(`Excluir "${t.name}" e todo o histórico dele, inclusive dos relatórios? Isso não pode ser desfeito. Para só parar de monitorar, use Pausar.`)) return;
+    void act('delete', async () => {
+      await send('DELETE', `/api/targets/${id}`);
+      router.push('/');
+    });
+  };
+
+  return (
+    <>
+      <Link href="/" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-sky"><Icon name="back" size={16} /> Painel</Link>
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-extrabold tracking-tight break-words">{t.name}</h1>
+            <StatusPill status={t.status} active={t.active} />
+          </div>
+          <p className="mt-1 text-mute">
+            {KIND_LABEL[t.kind]}, <span className="font-mono text-ink">{t.host}</span>, {METHOD_LABEL[t.method]}{t.port ? ` na porta ${t.port}` : ''}. Verificado {ago(t.lastCheckAt)}.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-primary" onClick={check} disabled={!!busy || !t.active}>
+            <span className={busy === 'check' ? 'spin' : ''}><Icon name="refresh" size={17} /></span> {busy === 'check' ? 'Verificando…' : 'Verificar agora'}
+          </button>
+          <button className="btn" onClick={() => setEditing(true)} disabled={!!busy}><Icon name="edit" size={17} /> Editar</button>
+          <button className="btn" onClick={toggle} disabled={!!busy}><Icon name={t.active ? 'pause' : 'play'} size={17} /> {t.active ? 'Pausar' : 'Ativar'}</button>
+        </div>
+      </header>
+
+      {error && <ErrorBox message={error} onRetry={refresh} />}
+      {(problem || (t.active && t.lastError)) && (
+        <p role="alert" className="card mb-4 p-3 text-sm"><strong className="text-warn">Última verificação:</strong> {problem || t.lastError}</p>
+      )}
+
+      {d && (
+        <section className={`card mb-5 p-5 ${t.status === 'offline' ? 'border-bad/50!' : 'border-warn/50!'}`}>
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <span className={t.status === 'offline' ? 'text-bad' : 'text-warn'}><Icon name="alert" size={22} /></span> {d.title}
+          </h2>
+          <p className="mt-1">{d.explain} {data.summary}</p>
+          <div className="mt-4 grid gap-5 md:grid-cols-2">
+            <div>
+              <h3 className="mb-1.5 font-bold">Causas prováveis</h3>
+              <ul className="list-disc space-y-1 pl-5 text-mute">{d.causes.map((c) => <li key={c}>{c}</li>)}</ul>
+            </div>
+            <div>
+              <h3 className="mb-1.5 font-bold">O que conferir</h3>
+              <ol className="list-decimal space-y-1 pl-5 text-mute">{d.actions.map((c) => <li key={c}>{c}</li>)}</ol>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Latência agora" value={ms(t.lastLatencyMs)} hint={`limite ${t.latencyLimitMs} ms`} />
+        <Stat label="Média em 24 h" value={ms(m.avg)} hint={`pico ${ms(m.max)}`} />
+        <Stat label="Variação em 24 h" value={ms(m.jitter)} hint="jitter entre leituras" />
+        <Stat label="Falhas em 24 h" value={percent(m.failRate, 1)} hint={`${data.readings.length} verificações`} />
+      </div>
+
+      <section className="card mb-5 p-5">
+        <h2 className="mb-3 text-lg font-bold">Latência nas últimas 24 horas</h2>
+        <LatencyChart readings={data.readings} limit={t.latencyLimitMs} intervalMin={t.intervalMin} />
+      </section>
+      <section className="card mb-5 p-5">
+        <h2 className="mb-3 text-lg font-bold">Disponibilidade nos últimos 30 dias</h2>
+        <DayStrip days={data.days} />
+      </section>
+      <section className="mb-6">
+        <h2 className="mb-3 text-lg font-bold">Incidentes deste ponto</h2>
+        <IncidentList items={data.incidents} showName={false} />
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-mute">
+        <span>Cadastrado em {dateTime(t.createdAt)}</span>
+        <button className="btn btn-danger" onClick={remove} disabled={!!busy}><Icon name="trash" size={16} /> Excluir ponto</button>
+      </div>
+
+      {editing && <TargetForm target={t} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh(); }} />}
+    </>
+  );
+}

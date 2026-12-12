@@ -1,0 +1,34 @@
+const PATHS: Record<string, string> = {
+  home: 'M3 11l9-8 9 8M5 9.500V20h5v-6h4v6h5V9.500',
+  alert: 'M12 3.500L2.500 20h19zM12 10v4.500M12 17.200v.1',
+  report: 'M5 3h10l4 4v14H5zM9 17v-4M12 17V9M15 17v-6',
+  bell: 'M6 16V10a6 6 0 0112 0v6l1.500 2h-15zM10 21h4',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M4 12.500l5 5L20 6.500',
+  off: 'M12 3v8M6.500 6.500a8 8 0 1011 0',
+  gauge: 'M4 18a9 9 0 1116 0M12 15l4-5',
+  refresh: 'M20 11a8 8 0 10-2.300 6.300M20 5v6h-6',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  pause: 'M8 5v14M16 5v14',
+  play: 'M7 4.500v15l12-7.500z',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  back: 'M15 5l-7 7 7 7',
+  download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
+  print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
+  send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z',
+  logout: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9',
+  close: 'M6 6l12 12M18 6L6 18',
+  clock: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18',
+  mikrotik: 'M3 13h18v6H3zM7 16h.1M11 16h.1M6 13V6M18 13V6M9 8a4 4 0 016 0',
+  roteador: 'M3 13h18v6H3zM7 16h.1M11 16h.1M17 13V5M13.500 13V8',
+  outro: 'M4 4h16v7H4zM4 13h16v7H4zM8 7.500h.1M8 16.500h.1',
+};
+
+export function Icon({ name, size = 20 }: { name: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
+      aria-hidden="true" className="shrink-0">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

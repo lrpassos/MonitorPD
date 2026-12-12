@@ -1,0 +1,85 @@
+// Estrutura do banco. É aplicada automaticamente no primeiro acesso (lib/db.ts).
+// RLS ligado sem políticas: no Supabase, impede leitura pela API pública do projeto.
+export const SCHEMA = `
+create table if not exists np_targets (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  kind text not null check (kind in ('mikrotik','roteador','outro')),
+  host text not null,
+  method text not null check (method in ('tcp','http','https','icmp')),
+  port integer check (port between 1 and 65535),
+  interval_min integer not null,
+  latency_limit_ms integer not null,
+  failure_limit integer not null,
+  flap_limit integer not null,
+  refused_is_up boolean not null default true,
+  active boolean not null default true,
+  status text not null default 'unknown',
+  diagnosis text,
+  notified_status text not null default 'unknown',
+  last_check_at timestamptz,
+  next_check_at timestamptz not null default now(),
+  last_latency_ms real,
+  last_error text,
+  baseline_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+create index if not exists np_targets_due on np_targets (next_check_at) where active;
+
+create table if not exists np_readings (
+  id bigserial primary key,
+  target_id uuid not null references np_targets(id) on delete cascade,
+  at timestamptz not null,
+  ok boolean not null,
+  latency_ms real,
+  error text
+);
+create index if not exists np_readings_target on np_readings (target_id, at desc);
+create index if not exists np_readings_at on np_readings (at);
+
+create table if not exists np_daily (
+  target_id uuid not null references np_targets(id) on delete cascade,
+  day date not null,
+  checks integer not null default 0,
+  ok_checks integer not null default 0,
+  lat_sum double precision not null default 0,
+  lat_max real,
+  monitored_s double precision not null default 0,
+  offline_s double precision not null default 0,
+  primary key (target_id, day)
+);
+
+create table if not exists np_incidents (
+  id bigserial primary key,
+  target_id uuid not null references np_targets(id) on delete cascade,
+  status text not null,
+  diagnosis text not null,
+  started_at timestamptz not null,
+  ended_at timestamptz,
+  summary text not null
+);
+create index if not exists np_incidents_target on np_incidents (target_id, started_at desc);
+
+create table if not exists np_alerts (
+  id bigserial primary key,
+  target_id uuid references np_targets(id) on delete cascade,
+  event text not null,
+  at timestamptz not null default now(),
+  message text not null,
+  telegram text not null default 'pendente',
+  whatsapp text not null default 'pendente'
+);
+create index if not exists np_alerts_target on np_alerts (target_id, at desc);
+
+create table if not exists np_meta (
+  key text primary key,
+  at timestamptz not null default now()
+);
+
+alter table np_targets enable row level security;
+alter table np_readings enable row level security;
+alter table np_daily enable row level security;
+alter table np_incidents enable row level security;
+alter table np_alerts enable row level security;
+alter table np_meta enable row level security;
+`;

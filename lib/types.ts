@@ -1,0 +1,133 @@
+export type Kind = 'mikrotik' | 'roteador' | 'outro';
+export type Method = 'tcp' | 'http' | 'https' | 'icmp';
+export type Status = 'unknown' | 'online' | 'degraded' | 'offline';
+export type DiagnosisType = 'sem_resposta' | 'latencia_alta' | 'oscilacao';
+export type AlertEvent = 'queda' | 'degradacao' | 'recuperacao' | 'teste';
+
+export interface TargetInput {
+  name: string;
+  kind: Kind;
+  host: string;
+  method: Method;
+  port: number | null;
+  intervalMin: number;
+  latencyLimitMs: number;
+  failureLimit: number;
+  flapLimit: number;
+  refusedIsUp: boolean;
+}
+
+export interface Target extends TargetInput {
+  id: string;
+  active: boolean;
+  status: Status;
+  diagnosis: DiagnosisType | null;
+  notifiedStatus: Status;
+  lastCheckAt: string | null;
+  lastLatencyMs: number | null;
+  lastError: string | null;
+  baselineAt: string;
+  createdAt: string;
+}
+
+export interface Reading {
+  at: string;
+  ok: boolean;
+  latencyMs: number | null;
+  error: string | null;
+}
+
+export interface Incident {
+  id: number;
+  targetId: string;
+  targetName: string;
+  host: string;
+  kind: Kind;
+  status: Status;
+  diagnosis: DiagnosisType;
+  startedAt: string;
+  endedAt: string | null;
+  summary: string;
+}
+
+export interface OverviewTarget extends Target {
+  readings: Reading[]; // da mais antiga para a mais nova
+  uptimeMonth: number | null;
+  summary: string | null;
+}
+
+export interface Overview {
+  targets: OverviewTarget[];
+  lastCronAt: string | null;
+  uptimeMonth: number | null;
+}
+
+export interface DayStat {
+  day: string;
+  uptime: number | null;
+  offlineS: number;
+}
+
+export interface DiagnosisText {
+  title: string;
+  explain: string;
+  causes: string[];
+  actions: string[];
+}
+
+export interface Metrics {
+  avg: number | null;
+  max: number | null;
+  jitter: number | null;
+  failRate: number | null;
+}
+
+export interface TargetDetail {
+  target: Target;
+  readings: Reading[];
+  days: DayStat[];
+  incidents: Incident[];
+  metrics: Metrics;
+  diagnosis: DiagnosisText | null;
+  summary: string | null;
+}
+
+export interface AlertRow {
+  id: number;
+  at: string;
+  targetName: string | null;
+  event: AlertEvent;
+  message: string;
+  telegram: string;
+  whatsapp: string;
+}
+
+export interface AlertsInfo {
+  channels: { telegram: boolean; whatsapp: boolean; probe: boolean };
+  debounceMin: number;
+  rows: AlertRow[];
+}
+
+export interface ReportRow {
+  id: string;
+  name: string;
+  kind: Kind;
+  host: string;
+  uptime: number | null;
+  monitoredS: number;
+  offlineS: number;
+  coverage: number | null;
+  avgLatency: number | null;
+  maxLatency: number | null;
+  incidents: number;
+  semResposta: number;
+  latenciaAlta: number;
+  oscilacao: number;
+}
+
+export interface Report {
+  month: string;
+  generatedAt: string;
+  rows: ReportRow[];
+  totals: { uptime: number | null; offlineS: number; avgLatency: number | null; maxLatency: number | null; incidents: number };
+}

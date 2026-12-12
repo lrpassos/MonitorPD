@@ -1,0 +1,43 @@
+import type { AlertEvent, DiagnosisType, Kind, Method, Status } from './types';
+
+export const KIND_LABEL: Record<Kind, string> = { mikrotik: 'MikroTik', roteador: 'Roteador', outro: 'Outro' };
+export const METHOD_LABEL: Record<Method, string> = { tcp: 'TCP', http: 'HTTP', https: 'HTTPS', icmp: 'Ping' };
+export const STATUS_LABEL: Record<Status, string> = { unknown: 'Aguardando', online: 'Online', degraded: 'Degradado', offline: 'Offline' };
+export const EVENT_LABEL: Record<AlertEvent, string> = { queda: 'Queda', degradacao: 'Degradação', recuperacao: 'Recuperação', teste: 'Teste' };
+export const DIAGNOSIS_LABEL: Record<DiagnosisType, string> = { sem_resposta: 'Sem resposta', latencia_alta: 'Latência alta', oscilacao: 'Oscilação' };
+
+export function duration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s}s`;
+  const m = Math.round(s / 60);
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  return [d && `${d}d`, h && `${h}h`, m % 60 && `${m % 60}min`].filter(Boolean).join(' ');
+}
+
+/** Arredonda para baixo: só mostra 100% quando não houve falha nenhuma. */
+export function percent(v: number | null | undefined, digits = 2): string {
+  if (v === null || v === undefined) return '–';
+  const f = 10 ** digits;
+  const n = v >= 1 ? 100 : Math.floor(v * 100 * f) / f;
+  return `${n.toLocaleString('pt-BR', { maximumFractionDigits: digits })}%`;
+}
+
+export const ms = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${Math.round(v)} ms`);
+
+export function dateTime(v: string | Date | null, timeZone?: string): string {
+  if (!v) return '–';
+  return new Date(v).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone });
+}
+
+export function ago(v: string | null): string {
+  if (!v) return 'nunca';
+  const s = (Date.now() - new Date(v).getTime()) / 1000;
+  return s < 45 ? 'agora' : `há ${duration(s < 3600 ? s : Math.floor(s / 3600) * 3600)}`;
+}
+
+export function monthLabel(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  const s = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return s[0].toUpperCase() + s.slice(1);
+}

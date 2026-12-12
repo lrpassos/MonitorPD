@@ -1,0 +1,73 @@
+import { HttpError } from './api';
+import { db, TZ } from './db';
+import { KIND_LABEL } from './format';
+import type { Report, ReportRow } from './types';
+
+export async function monthlyReport(month: string): Promise<Report> {
+  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, 'Mês inválido.');
+  const sql = await db();
+  const first = `${month}-01`;
+  const rows = await sql<(ReportRow & { elapsedS: number; latSum: number; okChecks: number })[]>`
+    with p as (
+      select d0, d1, d0::timestamp at time zone ${TZ} as t0, d1::timestamp at time zone ${TZ} as t1
+      from (select ${first}::date as d0, (${first}::date + interval '1 month')::date as d1) x
+    ), s as (
+      select target_id, sum(monitored_s) as monitored_s, sum(offline_s) as offline_s, sum(lat_sum) as lat_sum,
+             sum(ok_checks)::int as ok_checks, max(lat_max) as max_latency
+      from np_daily, p where day >= p.d0 and day < p.d1 group by target_id
+    ), i as (
+      select target_id, count(*)::int as incidents,
+             (count(*) filter (where diagnosis = 'sem_resposta'))::int as sem_resposta,
+             (count(*) filter (where diagnosis = 'latencia_alta'))::int as latencia_alta,
+             (count(*) filter (where diagnosis = 'oscilacao'))::int as oscilacao
+      from np_incidents, p where started_at >= p.t0 and started_at < p.t1 group by target_id
+    )
+    select t.id, t.name, t.kind, t.host,
+           coalesce(s.monitored_s, 0) as monitored_s, coalesce(s.offline_s, 0) as offline_s,
+           coalesce(s.lat_sum, 0) as lat_sum, coalesce(s.ok_checks, 0) as ok_checks, s.max_latency,
+           coalesce(i.incidents, 0) as incidents, coalesce(i.sem_resposta, 0) as sem_resposta,
+           coalesce(i.latencia_alta, 0) as latencia_alta, coalesce(i.oscilacao, 0) as oscilacao,
+           extract(epoch from least(now(), p.t1) - greatest(t.created_at, p.t0))::float8 as elapsed_s
+    from np_targets t cross join p
+    left join s on s.target_id = t.id left join i on i.target_id = t.id
+    where t.created_at < p.t1 order by t.name`;
+
+  const sum = (f: (r: (typeof rows)[number]) => number) => rows.reduce((a, r) => a + f(r), 0);
+  const monitored = sum((r) => r.monitoredS);
+  const offlineS = sum((r) => r.offlineS);
+  const okChecks = sum((r) => r.okChecks);
+  return {
+    month,
+    generatedAt: new Date().toISOString(),
+    rows: rows.map(({ elapsedS, latSum, okChecks: ok, ...r }) => ({
+      ...r,
+      uptime: r.monitoredS > 0 ? 1 - r.offlineS / r.monitoredS : null,
+      coverage: elapsedS > 0 ? Math.min(1, r.monitoredS / elapsedS) : null,
+      avgLatency: ok > 0 ? latSum / ok : null,
+    })),
+    totals: {
+      uptime: monitored > 0 ? 1 - offlineS / monitored : null,
+      offlineS,
+      avgLatency: okChecks > 0 ? sum((r) => r.latSum) / okChecks : null,
+      maxLatency: rows.reduce<number | null>((a, r) => (r.maxLatency === null ? a : Math.max(a ?? 0, r.maxLatency)), null),
+      incidents: sum((r) => r.incidents),
+    },
+  };
+}
+
+/** CSV no padrão do Excel em português (ponto e vírgula, vírgula decimal, acentos). */
+export function reportCsv(r: Report): string {
+  const num = (v: number | null, d: number) => (v === null ? '' : v.toFixed(d).replace('.', ','));
+  const pct = (v: number | null, d: number) => num(v === null ? null : v * 100, d);
+  const text = (v: string) => {
+    const safe = /^[=+\-@\t]/.test(v) ? `'${v}` : v; // impede que o Excel execute o texto como fórmula
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  const head = ['Ponto', 'Equipamento', 'IP externo', 'Disponibilidade (%)', 'Tempo offline (min)', 'Latência média (ms)', 'Pico de latência (ms)',
+    'Incidentes', 'Sem resposta', 'Latência alta', 'Oscilação', 'Cobertura do monitoramento (%)'];
+  const lines = r.rows.map((x) => [
+    text(x.name), KIND_LABEL[x.kind], text(x.host), pct(x.uptime, 3), num(x.offlineS / 60, 1),
+    num(x.avgLatency, 1), num(x.maxLatency, 1), x.incidents, x.semResposta, x.latenciaAlta, x.oscilacao, pct(x.coverage, 1),
+  ]);
+  return '﻿' + [head, ...lines].map((l) => l.join(';')).join('\r\n');
+}
