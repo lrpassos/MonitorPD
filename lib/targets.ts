@@ -1,6 +1,7 @@
 import { HttpError } from './api';
 import { db, TZ } from './db';
 import { explain, metricsOf, summarize, WINDOW } from './diagnosis';
+import { OPEN_YEAR } from './format';
 import { cleanHost, HostError, resolvePublic } from './ip';
 import { channels } from './notify';
 import type { DayStat, Incident, Kind, Method, Overview, OverviewTarget, Reading, Target, TargetDetail, TargetInput } from './types';
@@ -71,14 +72,28 @@ export async function createTarget(i: TargetInput): Promise<Target> {
   return t;
 }
 
-/** Pausa ou ativa, recomeçando a análise do zero. Também usada quando o endereço verificado muda. */
+/** Pausa ou ativa, recomeçando a análise do zero. Também usada quando o endereço muda (aí a manutenção continua). */
 export async function setActive(id: string, active: boolean) {
   const sql = await db();
   await sql.begin(async (tx) => {
     await tx`update np_targets set active = ${active}, status = 'unknown', diagnosis = null, notified_status = 'unknown',
-      baseline_at = now(), next_check_at = now(), last_error = null, last_latency_ms = null where id = ${id}`;
+      baseline_at = now(), next_check_at = now(), last_error = null, last_latency_ms = null,
+      maint_until = case when ${active} and active then maint_until end where id = ${id}`;
     await tx`update np_incidents set ended_at = now() where target_id = ${id} and ended_at is null`;
   });
+}
+
+/** Tempos aceitos, em minutos. Zero é "até eu encerrar". */
+const MAINTENANCE = [0, 30, 60, 120, 240];
+
+/** Inicia a manutenção ou, com null, encerra. Nos dois casos a análise recomeça do zero. */
+export async function setMaintenance(t: Target, minutes: unknown) {
+  if (!t.active) throw new HttpError(409, 'O ponto está pausado.');
+  if (minutes !== null && !MAINTENANCE.includes(minutes as number)) throw new HttpError(400, 'Tempo de manutenção inválido.');
+  const until = minutes === null ? null : minutes === 0 ? new Date(Date.UTC(OPEN_YEAR, 5, 1)) : new Date(Date.now() + (minutes as number) * 60_000);
+  await setActive(t.id, true);
+  const sql = await db();
+  await sql`update np_targets set maint_until = ${until} where id = ${t.id}`;
 }
 
 export async function updateTarget(old: Target, i: TargetInput) {
@@ -141,7 +156,7 @@ export async function detail(id: string): Promise<TargetDetail> {
   const [readings, days, list] = await Promise.all([
     sql<Reading[]>`select at, ok, latency_ms, error from np_readings
       where target_id = ${id} and at > now() - interval '24 hours' order by at, id`,
-    sql<DayStat[]>`select to_char(g, 'YYYY-MM-DD') as day, coalesce(d.offline_s, 0) as offline_s,
+    sql<DayStat[]>`select to_char(g, 'YYYY-MM-DD') as day, coalesce(d.offline_s, 0) as offline_s, coalesce(d.maint_s, 0) as maint_s,
         case when d.monitored_s > 0 then 1 - d.offline_s / d.monitored_s end as uptime
       from generate_series((now() at time zone ${TZ})::date - 29, (now() at time zone ${TZ})::date, interval '1 day') g
       left join np_daily d on d.day = g::date and d.target_id = ${id} order by g`,

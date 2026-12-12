@@ -1,3 +1,4 @@
+import type postgres from 'postgres';
 import { db, TZ } from './db';
 import { diagnose, explain, summarize, WINDOW } from './diagnosis';
 import { duration } from './format';
@@ -20,6 +21,20 @@ interface PendingAlert {
   to: Status;
 }
 
+/** Tempo coberto por esta leitura. Se a verificação automática parou, o buraco não conta. */
+function coveredSeconds(t: Target, at: Date): number {
+  if (!t.lastCheckAt || new Date(t.lastCheckAt) < new Date(t.baselineAt)) return 0;
+  return Math.max(0, Math.min((at.getTime() - new Date(t.lastCheckAt).getTime()) / 1000, t.intervalMin * 120));
+}
+
+/** Em manutenção: mostra se está respondendo, mas não gera incidente, alerta nem queda no relatório. */
+async function recordMaintenance(tx: postgres.TransactionSql, t: Target, result: ProbeResult, at: Date) {
+  await tx`insert into np_daily as d (target_id, day, maint_s)
+    values (${t.id}, (${at}::timestamptz at time zone ${TZ})::date, ${coveredSeconds(t, at)})
+    on conflict (target_id, day) do update set maint_s = d.maint_s + excluded.maint_s`;
+  await tx`update np_targets set last_check_at = ${at}, last_latency_ms = ${result.latencyMs}, last_error = ${result.error} where id = ${t.id}`;
+}
+
 /** Grava a leitura, atualiza status, incidente e resumo do dia. Devolve o alerta a enviar, se houver. */
 async function record(probed: Target, result: ProbeResult): Promise<PendingAlert | null> {
   const sql = await db();
@@ -29,14 +44,22 @@ async function record(probed: Target, result: ProbeResult): Promise<PendingAlert
     if (!t || !t.active || t.host !== probed.host || t.port !== probed.port || t.method !== probed.method) return null;
 
     const at = new Date();
+    const maintUntil = t.maintUntil && new Date(t.maintUntil);
+    if (maintUntil && maintUntil > at) {
+      await recordMaintenance(tx, t, result, at);
+      return null;
+    }
+    if (maintUntil) {
+      // Acabou o tempo de manutenção: recomeça a análise a partir desta leitura.
+      Object.assign(t, { status: 'unknown', diagnosis: null, notifiedStatus: 'unknown', baselineAt: at });
+      await tx`update np_targets set maint_until = null, baseline_at = ${at} where id = ${t.id}`;
+    }
     await tx`insert into np_readings (target_id, at, ok, latency_ms, error)
       values (${t.id}, ${at}, ${result.ok}, ${result.latencyMs}, ${result.error})`;
     const recent = await tx<Reading[]>`select at, ok, latency_ms, error from np_readings
       where target_id = ${t.id} and at >= ${t.baselineAt} order by at desc, id desc limit ${WINDOW}`;
 
-    // Tempo coberto por esta leitura. Se a verificação automática parou, o buraco não conta.
-    const last = t.lastCheckAt && new Date(t.lastCheckAt) >= new Date(t.baselineAt) ? new Date(t.lastCheckAt).getTime() : null;
-    const covered = last === null ? 0 : Math.max(0, Math.min((at.getTime() - last) / 1000, t.intervalMin * 120));
+    const covered = coveredSeconds(t, at);
     await tx`insert into np_daily as d (target_id, day, checks, ok_checks, lat_sum, lat_max, monitored_s, offline_s)
       values (${t.id}, (${at}::timestamptz at time zone ${TZ})::date, 1, ${result.ok ? 1 : 0}, ${result.latencyMs ?? 0},
               ${result.latencyMs}, ${covered}, ${result.ok ? 0 : covered})

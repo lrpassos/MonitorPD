@@ -24,7 +24,7 @@ function connect(): Sql {
 }
 
 /** Aumente quando mudar lib/schema.ts ou precisar ajustar dados uma única vez. */
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 6;
 
 async function currentVersion(sql: Sql): Promise<number> {
   const [t] = await sql`select exists (select 1 from information_schema.columns
@@ -41,8 +41,10 @@ async function ensureSchema(sql: Sql) {
     await tx`select pg_advisory_xact_lock(728401)`;
     await tx.unsafe(SCHEMA);
     const [row] = await tx`select value from np_meta where key = 'schema'`;
-    // v4: o limite padrão passou de 150 para 200 ms; quem usava outro valor fica como está.
-    if ((Number(row?.value) || 0) < 4) await tx`update np_targets set latency_limit_ms = 200 where latency_limit_ms = 150`;
+    const from = Number(row?.value) || 0;
+    // Padrões que mudaram (v4: limite de 150 para 200 ms; v5: de 3 para 2 falhas). Quem usava outro valor fica como está.
+    if (from < 5) await tx`update np_targets set failure_limit = 2 where failure_limit = 3`;
+    if (from < 4) await tx`update np_targets set latency_limit_ms = 200 where latency_limit_ms = 150`;
     await tx`insert into np_meta (key, value) values ('schema', ${String(SCHEMA_VERSION)})
       on conflict (key) do update set value = excluded.value, at = now()`;
   });

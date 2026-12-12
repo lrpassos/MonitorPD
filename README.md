@@ -89,6 +89,7 @@ cron-job.org (1 min) -> /api/cron/check -> probe (TCP, HTTP, HTTPS ou worker de 
 - Uma verificação só falha depois de **duas tentativas** seguidas, de 4 s cada.
 - **Offline:** falhas seguidas até o limite do ponto. **Oscilação:** trocas entre resposta e falha nas últimas 10 leituras. **Latência alta:** resposta acima do limite (padrão 200 ms), confirmada por uma segunda medição na mesma verificação. Normaliza após 3 respostas dentro do limite.
 - Cada ponto gera no máximo **2 alertas a cada 15 minutos**. Se o problema continuar, o aviso pendente sai depois.
+- **Manutenção:** o ponto é verificado em silêncio por 30 min, 1 h, 2 h, 4 h ou até ser encerrado. Não gera alarme nem conta como queda, e aparece separado no relatório.
 - Se a internet do próprio MonitorPD falhar, a leitura é descartada em vez de acusar queda geral.
 - **Disponibilidade** = tempo com resposta ÷ tempo medido. Períodos sem verificação não contam e aparecem na coluna Cobertura.
 - As leituras detalhadas ficam 45 dias. O resumo diário e os incidentes ficam guardados, e o relatório usa esses dois.

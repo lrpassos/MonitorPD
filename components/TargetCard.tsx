@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ago, DIAGNOSIS_LABEL, KIND_LABEL, ms, percent } from '@/lib/format';
+import { ago, DIAGNOSIS_LABEL, inMaintenance, KIND_LABEL, ms, percent } from '@/lib/format';
 import type { OverviewTarget } from '@/lib/types';
 import { send } from '@/lib/useApi';
 import { PulseBars } from './Charts';
 import { Icon } from './Icon';
+import { MaintenanceDialog, maintenanceText } from './Maintenance';
 import { useMe } from './Me';
 import { StatusPill } from './ui';
 
@@ -21,6 +22,8 @@ export function TargetCard({ t, onChange }: { t: OverviewTarget; onChange: () =>
   const { me } = useMe();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [planning, setPlanning] = useState(false);
+  const maintenance = t.active && inMaintenance(t);
 
   async function check() {
     setBusy(true);
@@ -36,7 +39,7 @@ export function TargetCard({ t, onChange }: { t: OverviewTarget; onChange: () =>
   }
 
   return (
-    <article className={`card relative flex min-w-0 flex-col p-3.5 transition-transform hover:-translate-y-0.5 ${GLOW[t.active ? t.status : 'unknown']}`}>
+    <article className={`card relative flex min-w-0 flex-col p-3.5 transition-transform hover:-translate-y-0.5 ${maintenance ? 'border-brand/60!' : GLOW[t.active ? t.status : 'unknown']}`}>
       <div className="flex items-center gap-2.5">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-linear-to-br from-brand to-royal text-white" title={KIND_LABEL[t.kind]}><Icon name={t.kind} size={20} /></span>
         <div className="min-w-0 flex-1 leading-tight">
@@ -47,12 +50,16 @@ export function TargetCard({ t, onChange }: { t: OverviewTarget; onChange: () =>
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2">
-        <StatusPill status={t.status} active={t.active} />
+        <StatusPill status={t.status} active={t.active} maintenance={maintenance} />
         {t.active && me?.admin && (
-          <button className="relative z-10 grid size-9 place-items-center rounded-full border border-line bg-panel-2/70 hover:bg-panel-2" onClick={check} disabled={busy}
-            title="Verificar agora" aria-label={`Verificar ${t.name} agora`}>
-            <span className={busy ? 'spin' : ''}><Icon name="refresh" size={16} /></span>
-          </button>
+          <div className="relative z-10 flex gap-1.5">
+            <button className="grid size-9 place-items-center rounded-full border border-line bg-panel-2/70 hover:bg-panel-2" onClick={() => setPlanning(true)}
+              title="Manutenção" aria-label={`Manutenção de ${t.name}`}><Icon name="wrench" size={16} /></button>
+            <button className="grid size-9 place-items-center rounded-full border border-line bg-panel-2/70 hover:bg-panel-2" onClick={check} disabled={busy}
+              title="Verificar agora" aria-label={`Verificar ${t.name} agora`}>
+              <span className={busy ? 'spin' : ''}><Icon name="refresh" size={16} /></span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -61,10 +68,12 @@ export function TargetCard({ t, onChange }: { t: OverviewTarget; onChange: () =>
         <PulseBars readings={t.readings} limit={t.latencyLimitMs} />
       </div>
 
+      {maintenance && <p className="mt-2 text-xs">{maintenanceText(t)}</p>}
       {t.active && t.diagnosis && <p className="mt-2 line-clamp-2 text-xs" title={t.summary ?? ''}><strong>{DIAGNOSIS_LABEL[t.diagnosis]}.</strong> {t.summary}</p>}
       {problem && <p role="alert" className="mt-2 text-xs text-warn">{problem}</p>}
 
       <div className="mt-auto pt-2.5 text-xs text-mute"><strong className="text-ink">{percent(t.uptimeMonth)}</strong> no mês, visto {ago(t.lastCheckAt)}</div>
+      {planning && <MaintenanceDialog target={t} onClose={() => setPlanning(false)} onSaved={() => { setPlanning(false); onChange(); }} />}
     </article>
   );
 }

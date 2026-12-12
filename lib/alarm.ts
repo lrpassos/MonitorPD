@@ -10,18 +10,21 @@ let stopAt: ReturnType<typeof setTimeout> | undefined;
 export function unlockSound() {
   try {
     ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state !== 'running') void ctx.resume().catch(() => undefined);
   } catch {
     /* sem som neste navegador */
   }
 }
+
+/** O som está liberado? Se não, a tela pede um toque. */
+export const soundReady = () => ctx?.state === 'running';
 
 function tone(freq: number, at: number, length: number) {
   if (!ctx) return;
   const t = ctx.currentTime + at;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = 'triangle';
+  osc.type = 'square'; // mais estridente: dá para ouvir em alto-falante de celular
   osc.frequency.value = freq;
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(0.6, t + 0.03);
@@ -32,16 +35,16 @@ function tone(freq: number, at: number, length: number) {
 }
 
 function siren() {
-  if (ctx?.state === 'suspended') return; // senão os toques se acumulam e saem todos de uma vez
+  navigator.vibrate?.([450, 100, 350]);
+  if (!soundReady()) return unlockSound(); // senão os toques se acumulam e saem todos de uma vez
   tone(960, 0, 0.45);
   tone(720, 0.5, 0.45);
-  navigator.vibrate?.([450, 100, 350]);
 }
 
 /** Toque curto, para cadastro novo. */
 export function chime() {
   unlockSound();
-  if (ctx?.state === 'suspended') return;
+  if (!soundReady()) return;
   tone(880, 0, 0.4);
   tone(1318, 0.16, 0.5);
 }
@@ -49,7 +52,7 @@ export function chime() {
 export function startAlarm(seconds: number | null) {
   stopAlarm();
   unlockSound();
-  siren();
+  setTimeout(siren, 60); // dá tempo de o som ser liberado
   timer = setInterval(siren, 1000);
   if (seconds) stopAt = setTimeout(stopAlarm, seconds * 1000);
 }

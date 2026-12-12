@@ -6,10 +6,11 @@ import { useState } from 'react';
 import { DayStrip, LatencyChart } from '@/components/Charts';
 import { Icon } from '@/components/Icon';
 import { IncidentList } from '@/components/IncidentList';
+import { MaintenanceDialog, maintenanceText } from '@/components/Maintenance';
 import { useMe } from '@/components/Me';
 import { TargetForm } from '@/components/TargetForm';
 import { ErrorBox, Loading, StatusPill } from '@/components/ui';
-import { ago, dateTime, KIND_LABEL, METHOD_LABEL, ms, percent } from '@/lib/format';
+import { ago, dateTime, inMaintenance, KIND_LABEL, METHOD_LABEL, ms, percent } from '@/lib/format';
 import type { TargetDetail } from '@/lib/types';
 import { send, useApi } from '@/lib/useApi';
 
@@ -29,11 +30,13 @@ export default function TargetPage() {
   const { data, error, refresh } = useApi<TargetDetail>(`/api/targets/${id}`, 30_000);
   const { me } = useMe();
   const [editing, setEditing] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const [busy, setBusy] = useState('');
   const [problem, setProblem] = useState('');
 
   if (!data) return error ? <ErrorBox message={error} onRetry={refresh} /> : <Loading />;
   const { target: t, metrics: m, diagnosis: d } = data;
+  const maintenance = t.active && inMaintenance(t);
 
   async function act(name: string, fn: () => Promise<void>) {
     setBusy(name);
@@ -70,7 +73,7 @@ export default function TargetPage() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-extrabold tracking-tight break-words">{t.name}</h1>
-            <StatusPill status={t.status} active={t.active} />
+            <StatusPill status={t.status} active={t.active} maintenance={maintenance} />
           </div>
           <p className="mt-1 text-mute">
             {KIND_LABEL[t.kind]}, <span className="font-mono text-ink">{t.host}</span>, {METHOD_LABEL[t.method]}{t.port ? ` na porta ${t.port}` : ''}. Verificado {ago(t.lastCheckAt)}.
@@ -80,13 +83,17 @@ export default function TargetPage() {
           <button className="btn btn-primary" onClick={check} disabled={!!busy || !t.active}>
             <span className={busy === 'check' ? 'spin' : ''}><Icon name="refresh" size={17} /></span> {busy === 'check' ? 'Verificando…' : 'Verificar agora'}
           </button>
+          <button className="btn" onClick={() => setPlanning(true)} disabled={!!busy || !t.active}><Icon name="wrench" size={17} /> Manutenção</button>
           <button className="btn" onClick={() => setEditing(true)} disabled={!!busy}><Icon name="edit" size={17} /> Editar</button>
           <button className="btn" onClick={toggle} disabled={!!busy}><Icon name={t.active ? 'pause' : 'play'} size={17} /> {t.active ? 'Pausar' : 'Ativar'}</button>
         </div>}
       </header>
 
       {error && <ErrorBox message={error} onRetry={refresh} />}
-      {(problem || (t.active && t.lastError)) && (
+      {maintenance && (
+        <p className="card mb-4 flex items-center gap-3 border-brand/60! p-4"><span className="text-sky"><Icon name="wrench" size={22} /></span> {maintenanceText(t)} Os alarmes deste ponto estão desligados.</p>
+      )}
+      {(problem || (t.active && !maintenance && t.lastError)) && (
         <p role="alert" className="card mb-4 p-3 text-sm"><strong className="text-warn">Última verificação:</strong> {problem || t.lastError}</p>
       )}
 
@@ -134,6 +141,7 @@ export default function TargetPage() {
         {me?.admin && <button className="btn btn-danger" onClick={remove} disabled={!!busy}><Icon name="trash" size={16} /> Excluir ponto</button>}
       </div>
 
+      {planning && <MaintenanceDialog target={t} onClose={() => setPlanning(false)} onSaved={() => { setPlanning(false); refresh(); }} />}
       {editing && <TargetForm target={t} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh(); }} />}
     </>
   );

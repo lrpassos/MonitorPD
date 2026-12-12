@@ -7,7 +7,7 @@ import { NetScene } from '@/components/NetScene';
 import { TargetList } from '@/components/TargetList';
 import { TargetForm } from '@/components/TargetForm';
 import { ErrorBox, Loading } from '@/components/ui';
-import { ago, percent } from '@/lib/format';
+import { ago, inMaintenance, percent } from '@/lib/format';
 import type { Overview, OverviewTarget } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 
@@ -20,13 +20,16 @@ function greeting() {
 }
 
 function headline(o: Overview): string {
-  const active = o.targets.filter((t) => t.active);
+  const active = o.targets.filter((t) => t.active && !inMaintenance(t));
+  const maint = o.targets.filter((t) => t.active && inMaintenance(t)).length;
   const off = active.filter((t) => t.status === 'offline').length;
   const deg = active.filter((t) => t.status === 'degraded').length;
   if (!o.targets.length) return 'Vamos cadastrar o primeiro ponto?';
+  if (!active.length && maint) return `${maint} em manutenção.`;
   if (!active.length) return 'Todos os pontos estão pausados.';
-  if (!off && !deg) return active.every((t) => t.status === 'online') ? 'Tudo no ar. Rede tranquila.' : 'Aguardando as primeiras leituras.';
-  return [off && `${off} fora do ar`, deg && `${deg} com degradação`].filter(Boolean).join(' e ') + '.';
+  const extra = maint ? ` Em manutenção: ${maint}.` : '';
+  if (!off && !deg) return (active.every((t) => t.status === 'online') ? 'Tudo no ar. Rede tranquila.' : 'Aguardando as primeiras leituras.') + extra;
+  return [off && `${off} fora do ar`, deg && `${deg} com degradação`].filter(Boolean).join(' e ') + '.' + extra;
 }
 
 function Kpi({ label, value, tone, icon }: { label: string; value: string | number; tone: string; icon: string }) {

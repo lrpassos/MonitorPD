@@ -23,6 +23,8 @@ export interface Target extends TargetInput {
   status: Status;
   diagnosis: DiagnosisType | null;
   notifiedStatus: Status;
+  /** em manutenção até este horário: verifica em silêncio */
+  maintUntil: string | null;
   lastCheckAt: string | null;
   lastLatencyMs: number | null;
   lastError: string | null;
@@ -66,6 +68,7 @@ export interface DayStat {
   day: string;
   uptime: number | null;
   offlineS: number;
+  maintS: number;
 }
 
 export interface DiagnosisText {
@@ -146,6 +149,7 @@ export interface ReportRow {
   uptime: number | null;
   monitoredS: number;
   offlineS: number;
+  maintS: number;
   coverage: number | null;
   avgLatency: number | null;
   maxLatency: number | null;
@@ -159,5 +163,5 @@ export interface Report {
   month: string;
   generatedAt: string;
   rows: ReportRow[];
-  totals: { uptime: number | null; offlineS: number; avgLatency: number | null; maxLatency: number | null; incidents: number };
+  totals: { uptime: number | null; offlineS: number; maintS: number; avgLatency: number | null; maxLatency: number | null; incidents: number };
 }

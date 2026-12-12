@@ -23,6 +23,18 @@ export function percent(v: number | null | undefined, digits = 2): string {
   return `${n.toLocaleString('pt-BR', { maximumFractionDigits: digits })}%`;
 }
 
+/** Ano usado no banco para "até eu encerrar". */
+export const OPEN_YEAR = 2999;
+
+export const inMaintenance = (t: { maintUntil: string | null }) => !!t.maintUntil && new Date(t.maintUntil).getTime() > Date.now();
+
+export function maintenanceEnd(until: string): string {
+  const d = new Date(until);
+  if (d.getUTCFullYear() >= OPEN_YEAR) return 'até ser encerrada';
+  const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? `até ${time}` : `até ${time} de ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
+}
+
 export const ms = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${Math.round(v)} ms`);
 
 export function dateTime(v: string | Date | null, timeZone?: string): string {

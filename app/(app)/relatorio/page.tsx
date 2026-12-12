@@ -57,9 +57,10 @@ export default function ReportPage() {
               <div className="text-5xl font-extrabold tracking-tight text-sky">{percent(r.totals.uptime)}</div>
             </div>
             <p className="max-w-xl flex-1 basis-64 text-lg">{summaryText(r)}</p>
-            <dl className="grid basis-full grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-4">
+            <dl className="grid basis-full grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-5">
               {[
                 ['Tempo offline somado', duration(r.totals.offlineS)],
+                ['Em manutenção', duration(r.totals.maintS)],
                 ['Latência média', ms(r.totals.avgLatency)],
                 ['Pico de latência', ms(r.totals.maxLatency)],
                 ['Incidentes', String(r.totals.incidents)],
@@ -74,7 +75,7 @@ export default function ReportPage() {
               <table className="data w-full text-sm">
                 <thead>
                   <tr>
-                    <th>Ponto</th><th className="num">Disponibilidade</th><th className="num">Offline</th><th className="num">Latência média</th><th className="num">Pico</th>
+                    <th>Ponto</th><th className="num">Disponibilidade</th><th className="num">Offline</th><th className="num">Manutenção</th><th className="num">Latência média</th><th className="num">Pico</th>
                     <th className="num">Incidentes</th>
                     {Object.values(DIAGNOSIS_LABEL).map((l) => <th key={l} className="num">{l}</th>)}
                     <th className="num">Cobertura</th>
@@ -86,6 +87,7 @@ export default function ReportPage() {
                       <td className="min-w-44"><strong>{x.name}</strong><div className="text-xs text-mute">{KIND_LABEL[x.kind]}, {x.host}</div></td>
                       <td className="num font-bold">{percent(x.uptime)}</td>
                       <td className="num">{duration(x.offlineS)}</td>
+                      <td className="num">{x.maintS ? duration(x.maintS) : '–'}</td>
                       <td className="num">{ms(x.avgLatency)}</td>
                       <td className="num">{ms(x.maxLatency)}</td>
                       <td className="num">{x.incidents}</td>
@@ -101,7 +103,7 @@ export default function ReportPage() {
           )}
           <p className="mt-4 max-w-3xl text-xs text-mute">
             Disponibilidade é o tempo com resposta dividido pelo tempo medido, a partir de verificações externas pela internet. Latência alta conta
-            como disponível. Cobertura é a parte do mês, desde o cadastro, em que o ponto foi de fato monitorado: quanto mais perto de 100%, mais representativo o resultado.
+            como disponível. Manutenção programada não conta como queda. Cobertura é a parte do mês, desde o cadastro, em que o ponto foi de fato monitorado: quanto mais perto de 100%, mais representativo o resultado.
           </p>
         </article>
       )}

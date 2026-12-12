@@ -168,6 +168,7 @@ export function DayStrip({ days }: { days: DayStat[] }) {
       <p className="mt-3">
         <strong>{dayLabel(s.day)}: {s.uptime === null ? 'sem medição' : `${percent(s.uptime)} disponível`}</strong>
         {s.offlineS > 0 && <span className="text-mute">, {duration(s.offlineS)} offline</span>}
+        {s.maintS > 0 && <span className="text-mute">, {duration(s.maintS)} em manutenção</span>}
       </p>
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-mute">
         {[['bg-ok', '99,9% ou mais'], ['bg-warn', 'de 98% a 99,9%'], ['bg-bad', 'abaixo de 98%'], ['bg-mute/20', 'sem medição']].map(([c, l]) => (

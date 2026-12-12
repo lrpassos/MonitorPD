@@ -12,7 +12,7 @@ export async function monthlyReport(month: string): Promise<Report> {
       select d0, d1, d0::timestamp at time zone ${TZ} as t0, d1::timestamp at time zone ${TZ} as t1
       from (select ${first}::date as d0, (${first}::date + interval '1 month')::date as d1) x
     ), s as (
-      select target_id, sum(monitored_s) as monitored_s, sum(offline_s) as offline_s, sum(lat_sum) as lat_sum,
+      select target_id, sum(monitored_s) as monitored_s, sum(offline_s) as offline_s, sum(maint_s) as maint_s, sum(lat_sum) as lat_sum,
              sum(ok_checks)::int as ok_checks, max(lat_max) as max_latency
       from np_daily, p where day >= p.d0 and day < p.d1 group by target_id
     ), i as (
@@ -23,7 +23,7 @@ export async function monthlyReport(month: string): Promise<Report> {
       from np_incidents, p where started_at >= p.t0 and started_at < p.t1 group by target_id
     )
     select t.id, t.name, t.kind, t.host,
-           coalesce(s.monitored_s, 0) as monitored_s, coalesce(s.offline_s, 0) as offline_s,
+           coalesce(s.monitored_s, 0) as monitored_s, coalesce(s.offline_s, 0) as offline_s, coalesce(s.maint_s, 0) as maint_s,
            coalesce(s.lat_sum, 0) as lat_sum, coalesce(s.ok_checks, 0) as ok_checks, s.max_latency,
            coalesce(i.incidents, 0) as incidents, coalesce(i.sem_resposta, 0) as sem_resposta,
            coalesce(i.latencia_alta, 0) as latencia_alta, coalesce(i.oscilacao, 0) as oscilacao,
@@ -42,12 +42,13 @@ export async function monthlyReport(month: string): Promise<Report> {
     rows: rows.map(({ elapsedS, latSum, okChecks: ok, ...r }) => ({
       ...r,
       uptime: r.monitoredS > 0 ? 1 - r.offlineS / r.monitoredS : null,
-      coverage: elapsedS > 0 ? Math.min(1, r.monitoredS / elapsedS) : null,
+      coverage: elapsedS > 0 ? Math.min(1, (r.monitoredS + r.maintS) / elapsedS) : null,
       avgLatency: ok > 0 ? latSum / ok : null,
     })),
     totals: {
       uptime: monitored > 0 ? 1 - offlineS / monitored : null,
       offlineS,
+      maintS: sum((r) => r.maintS),
       avgLatency: okChecks > 0 ? sum((r) => r.latSum) / okChecks : null,
       maxLatency: rows.reduce<number | null>((a, r) => (r.maxLatency === null ? a : Math.max(a ?? 0, r.maxLatency)), null),
       incidents: sum((r) => r.incidents),
@@ -63,10 +64,10 @@ export function reportCsv(r: Report): string {
     const safe = /^[=+\-@\t]/.test(v) ? `'${v}` : v; // impede que o Excel execute o texto como fórmula
     return `"${safe.replace(/"/g, '""')}"`;
   };
-  const head = ['Ponto', 'Equipamento', 'IP externo', 'Disponibilidade (%)', 'Tempo offline (min)', 'Latência média (ms)', 'Pico de latência (ms)',
+  const head = ['Ponto', 'Equipamento', 'IP externo', 'Disponibilidade (%)', 'Tempo offline (min)', 'Em manutenção (min)', 'Latência média (ms)', 'Pico de latência (ms)',
     'Incidentes', 'Sem resposta', 'Latência alta', 'Oscilação', 'Cobertura do monitoramento (%)'];
   const lines = r.rows.map((x) => [
-    text(x.name), KIND_LABEL[x.kind], text(x.host), pct(x.uptime, 3), num(x.offlineS / 60, 1),
+    text(x.name), KIND_LABEL[x.kind], text(x.host), pct(x.uptime, 3), num(x.offlineS / 60, 1), num(x.maintS / 60, 1),
     num(x.avgLatency, 1), num(x.maxLatency, 1), x.incidents, x.semResposta, x.latenciaAlta, x.oscilacao, pct(x.coverage, 1),
   ]);
   return '﻿' + [head, ...lines].map((l) => l.join(';')).join('\r\n');

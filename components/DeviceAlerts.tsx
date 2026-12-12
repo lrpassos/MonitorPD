@@ -63,7 +63,7 @@ export function DeviceAlerts() {
         {state === 'off' && <button className="btn btn-primary" disabled={busy} onClick={() => void run(enablePush, 'Notificações ativadas.')}>{busy ? 'Ativando…' : 'Ativar notificações'}</button>}
         {state === 'on' && (
           <>
-            <button className="btn btn-primary" disabled={busy} onClick={() => void run(test, 'Teste enviado. Deve chegar em alguns segundos.')}>Enviar teste</button>
+            <button className="btn btn-primary" disabled={busy} onClick={() => void run(test, 'Teste enviado. Com o app aberto, a sirene toca por 5 segundos. Com ele fechado, o som é o de notificação do aparelho.')}>Enviar teste</button>
             <button className="btn" disabled={busy} onClick={() => void run(disablePush, 'Notificações desativadas neste aparelho.')}>Desativar</button>
           </>
         )}

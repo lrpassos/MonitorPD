@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { chime, getDuration, setSilenced, silencedUntil, startAlarm, stopAlarm, unlockSound } from '@/lib/alarm';
+import { chime, getDuration, setSilenced, silencedUntil, soundReady, startAlarm, stopAlarm, unlockSound } from '@/lib/alarm';
 import { STATUS_LABEL } from '@/lib/format';
 import { silenceDevice } from '@/lib/pushClient';
 import { Icon } from './Icon';
@@ -13,6 +13,7 @@ export function AlarmCenter() {
   const { me, refreshMe } = useMe();
   const [silenced, setLocal] = useState<number | null>(null);
   const [newcomer, setNewcomer] = useState(false);
+  const [muted, setMuted] = useState(false);
   const pendingBefore = useRef<number | undefined>(undefined);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -26,6 +27,8 @@ export function AlarmCenter() {
     setLocal(silencedUntil());
     window.addEventListener('pointerdown', unlockSound);
     window.addEventListener('keydown', unlockSound);
+    unlockSound();
+    const soundCheck = setInterval(() => setMuted(!soundReady()), 1000);
     const quiet = () => {
       setSilenced(latestRef.current);
       setLocal(latestRef.current);
@@ -33,12 +36,14 @@ export function AlarmCenter() {
     const onMessage = (e: MessageEvent) => {
       if (e.data?.type === 'np-refresh') void refreshMe();
       if (e.data?.type === 'np-silenced') quiet();
+      if (e.data?.type === 'np-test') startAlarm(5);
     };
     // desligado em outra aba deste aparelho
     const onStorage = (e: StorageEvent) => e.key === 'np-silenced' && setLocal(silencedUntil());
     navigator.serviceWorker?.addEventListener('message', onMessage);
     window.addEventListener('storage', onStorage);
     return () => {
+      clearInterval(soundCheck);
       window.removeEventListener('pointerdown', unlockSound);
       window.removeEventListener('keydown', unlockSound);
       window.removeEventListener('storage', onStorage);
@@ -83,6 +88,7 @@ export function AlarmCenter() {
             ))}
           </ul>
           <button ref={button} className="btn btn-primary mt-6 w-full text-base!" onClick={off}>Desligar alarme</button>
+          {muted && <p className="mt-3 text-sm text-warn">O navegador bloqueou o som. Toque em qualquer lugar para liberar.</p>}
         </div>
       </div>
     );
@@ -97,6 +103,13 @@ export function AlarmCenter() {
           <Link className="btn btn-primary" href="/admin" onClick={() => setNewcomer(false)}>Ver</Link>
         </div>
       </div>
+    );
+  }
+  if (muted) {
+    return (
+      <button className="btn fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-30 border-warn/60! bg-panel! shadow-2xl lg:bottom-5 print:hidden" onClick={() => chime()}>
+        <span className="text-warn"><Icon name="bell" size={18} /></span> Toque para ligar o som do alarme
+      </button>
     );
   }
   return null;

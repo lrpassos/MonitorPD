@@ -44,6 +44,8 @@ async function onPush() {
   if (!items.length) {
     items = [{ tag: 'geral', title: 'MonitorPD', body: 'Há novidades no monitoramento. Toque para abrir.', url: '/', alarm: false }];
   }
+  // Teste com o app aberto: toca também a sirene do app.
+  if (items.some((i) => i.tag === 'teste')) await tellApp('np-test');
   // O problema já acabou: tira o alarme antigo da tela.
   if (!items.some((i) => i.tag === 'alarme') && items.some((i) => i.tag.startsWith('ponto-'))) {
     for (const n of await self.registration.getNotifications({ tag: 'alarme' })) n.close();
@@ -53,6 +55,7 @@ async function onPush() {
       body: i.body,
       tag: i.tag,
       renotify: true,
+      silent: false,
       icon: '/icon-192.png',
       badge: '/icon-badge.png',
       requireInteraction: i.alarm,
