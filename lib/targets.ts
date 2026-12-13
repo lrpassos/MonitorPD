@@ -45,7 +45,7 @@ export async function parseInput(b: Record<string, unknown>): Promise<TargetInpu
     method,
     port,
     intervalMin,
-    latencyLimitMs: int(b.latencyLimitMs, 5, 4000, 'Limite de latência'),
+    latencyLimitMs: int(b.latencyLimitMs, 5, 3000, 'Limite de latência'),
     failureLimit: int(b.failureLimit, 1, WINDOW, 'Falhas seguidas'),
     flapLimit: int(b.flapLimit, 2, WINDOW - 1, 'Limite de oscilação'),
     refusedIsUp: b.refusedIsUp !== false,

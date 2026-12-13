@@ -1,10 +1,13 @@
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
+import { ATTEMPTS } from './diagnosis';
 import { HostError, resolvePublic } from './ip';
 import type { Target } from './types';
 
-const TIMEOUT_MS = 4000;
+const TIMEOUT_MS = 3000;
+const PAUSE_MS = 700;
+const ROUND_MS = 16_000; // não começa outra tentativa depois disso (agendadores costumam esperar só 30 s)
 
 export interface ProbeResult {
   ok: boolean;
@@ -116,11 +119,12 @@ async function once(t: ProbeTarget): Promise<ProbeResult> {
   return web(secure, t.host, ip, t.port ?? (secure ? 443 : 80), t.refusedIsUp);
 }
 
-/** Verifica um ponto. Falha ou lentidão só valem se a segunda tentativa confirmar. */
+/** Uma rodada: até 5 tentativas do zero (DNS e conexão novos), parando na primeira resposta. Lentidão é medida duas vezes. */
 export async function probe(t: ProbeTarget): Promise<ProbeResult> {
   let last: ProbeResult = { ok: false, latencyMs: null, error: null };
-  for (let i = 0; i < 2; i++) {
-    if (i) await new Promise((r) => setTimeout(r, 300));
+  const t0 = Date.now();
+  for (let i = 0; i < ATTEMPTS && Date.now() - t0 < ROUND_MS; i++) {
+    if (i) await new Promise((r) => setTimeout(r, PAUSE_MS));
     try {
       last = await once(t);
     } catch (e) {

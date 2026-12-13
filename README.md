@@ -86,7 +86,7 @@ cron-job.org (1 min) -> /api/cron/check -> probe (TCP, HTTP, HTTPS ou worker de 
 | `worker` | ping ICMP opcional, para rodar em uma VPS |
 
 ### Regras
-- Uma verificação só falha depois de **duas tentativas** seguidas, de 4 s cada.
+- Cada verificação é uma rodada de até **5 tentativas**, de 3 s cada, sempre com conexão nova. Se nenhuma responder, o ponto descansa e recebe outra rodada no minuto seguinte, até voltar. Ao voltar, a análise recomeça do zero.
 - **Offline:** falhas seguidas até o limite do ponto. **Oscilação:** trocas entre resposta e falha nas últimas 10 leituras. **Latência alta:** resposta acima do limite (padrão 200 ms), confirmada por uma segunda medição na mesma verificação. Normaliza após 3 respostas dentro do limite.
 - Cada ponto gera no máximo **2 alertas a cada 15 minutos**. Se o problema continuar, o aviso pendente sai depois.
 - **Manutenção:** o ponto é verificado em silêncio por 30 min, 1 h, 2 h, 4 h ou até ser encerrado. Não gera alarme nem conta como queda, e aparece separado no relatório.

@@ -7,8 +7,8 @@ import { pushTo, repeatAlarms } from './push';
 import { InconclusiveError, probe, selfOnline, type ProbeResult } from './probe';
 import type { Reading, Status, Target } from './types';
 
-const BATCH = 25;
-const BUDGET_MS = 10_000; // não começa lote novo depois disso (agendadores costumam esperar só 30 s)
+const BATCH = 50;
+const BUDGET_MS = 8_000; // não começa lote novo depois disso (agendadores costumam esperar só 30 s)
 const MAX_ALERTS = 2; // por ponto, dentro da janela anti-repetição
 
 export const debounceMin = () => Math.max(1, Number(process.env.ALERT_DEBOUNCE_MINUTES) || 15);
@@ -56,8 +56,12 @@ async function record(probed: Target, result: ProbeResult): Promise<PendingAlert
     }
     await tx`insert into np_readings (target_id, at, ok, latency_ms, error)
       values (${t.id}, ${at}, ${result.ok}, ${result.latencyMs}, ${result.error})`;
-    const recent = await tx<Reading[]>`select at, ok, latency_ms, error from np_readings
-      where target_id = ${t.id} and at >= ${t.baselineAt} order by at desc, id desc limit ${WINDOW}`;
+    // Quem volta de uma queda recomeça do zero: as falhas antigas não contam mais na análise.
+    let recent = await tx<Reading[]>`select at, ok, latency_ms, error from np_readings
+      where target_id = ${t.id} and at >= ${t.baselineAt}
+        and at >= coalesce((select max(ended_at) from np_incidents where target_id = ${t.id} and diagnosis = 'sem_resposta'), '-infinity')
+      order by at desc, id desc limit ${WINDOW}`;
+    if (t.status === 'offline' && result.ok) recent = recent.slice(0, 1) as typeof recent;
 
     const covered = coveredSeconds(t, at);
     await tx`insert into np_daily as d (target_id, day, checks, ok_checks, lat_sum, lat_max, monitored_s, offline_s)
@@ -109,6 +113,8 @@ async function record(probed: Target, result: ProbeResult): Promise<PendingAlert
 
     await tx`update np_targets set status = ${v.status}, diagnosis = ${v.diagnosis}, notified_status = ${notified},
       last_check_at = ${at}, last_latency_ms = ${result.latencyMs}, last_error = ${result.error} where id = ${t.id}`;
+    // Falhou: descansa e faz outra rodada no próximo minuto, até voltar, mesmo com intervalo maior.
+    if (!result.ok) await tx`update np_targets set next_check_at = least(next_check_at, now() + interval '30 seconds') where id = ${t.id}`;
     return pending;
   });
 }

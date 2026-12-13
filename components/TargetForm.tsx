@@ -106,7 +106,7 @@ export function TargetForm({ target, onClose, onSaved }: { target?: Target; onCl
           <Field label="Limite de latência (ms)">
             <input className="field" inputMode="numeric" required value={f.latencyLimitMs} onChange={(e) => set({ latencyLimitMs: e.target.value.trim() })} />
           </Field>
-          <Field label="Falhas seguidas para Offline" hint="De 1 a 10.">
+          <Field label="Falhas seguidas para Offline" hint="De 1 a 10. Cada falha é uma rodada de 5 tentativas.">
             <input className="field" inputMode="numeric" required value={f.failureLimit} onChange={(e) => set({ failureLimit: e.target.value.trim() })} />
           </Field>
           <Field label="Trocas para Oscilação" hint="De 2 a 9 trocas entre resposta e falha, nas últimas 10 verificações.">

@@ -3,6 +3,9 @@ import type { DiagnosisText, DiagnosisType, Kind, Metrics, Reading, Status, Targ
 /** Quantas leituras recentes entram na análise. */
 export const WINDOW = 10;
 
+/** Tentativas em cada rodada, todas com conexão nova. Só falha se nenhuma responder. */
+export const ATTEMPTS = 5;
+
 const round = (n: number) => Math.round(n * 10) / 10;
 
 /** Média, pico, variação (jitter) e taxa de falha das leituras. */
@@ -58,7 +61,7 @@ export function summarize(d: DiagnosisType, t: Pick<Target, 'latencyLimitMs'>, r
   if (d === 'sem_resposta') {
     const n = failStreak(recent);
     const count = n >= WINDOW ? `${WINDOW} ou mais` : n;
-    return `${count} ${n === 1 ? 'verificação' : 'verificações'} sem resposta em sequência. ${recent[0]?.error ?? ''}`.trim();
+    return `${count} ${n === 1 ? 'rodada' : 'rodadas'} de ${ATTEMPTS} tentativas sem resposta. ${recent[0]?.error ?? ''}`.trim();
   }
   if (d === 'oscilacao') {
     const fails = recent.filter((r) => !r.ok).length / Math.max(1, recent.length);

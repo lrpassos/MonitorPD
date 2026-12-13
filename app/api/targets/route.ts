@@ -3,7 +3,7 @@ import { runOne } from '@/lib/monitor';
 import { createTarget, parseInput } from '@/lib/targets';
 import { requireAdmin } from '@/lib/users';
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 export const POST = (req: Request) =>
   handle(async () => {
