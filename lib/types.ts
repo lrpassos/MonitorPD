@@ -157,6 +157,13 @@ export interface ReportRow {
   semResposta: number;
   latenciaAlta: number;
   oscilacao: number;
+  outages: Outage[]; // quedas (sem resposta) dentro do mês, da mais antiga para a mais nova
+}
+
+export interface Outage {
+  startedAt: string;
+  endedAt: string | null; // null: ainda fora do ar
+  seconds: number; // só a parte dentro do mês
 }
 
 export interface Report {

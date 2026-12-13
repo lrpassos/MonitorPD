@@ -1,13 +1,13 @@
 import { HttpError } from './api';
 import { db, TZ } from './db';
 import { KIND_LABEL } from './format';
-import type { Report, ReportRow } from './types';
+import type { Outage, Report, ReportRow } from './types';
 
 export async function monthlyReport(month: string): Promise<Report> {
   if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, 'Mês inválido.');
   const sql = await db();
   const first = `${month}-01`;
-  const rows = await sql<(ReportRow & { elapsedS: number; latSum: number; okChecks: number })[]>`
+  const rows = await sql<(Omit<ReportRow, 'outages'> & { elapsedS: number; latSum: number; okChecks: number })[]>`
     with p as (
       select d0, d1, d0::timestamp at time zone ${TZ} as t0, d1::timestamp at time zone ${TZ} as t1
       from (select ${first}::date as d0, (${first}::date + interval '1 month')::date as d1) x
@@ -32,6 +32,19 @@ export async function monthlyReport(month: string): Promise<Report> {
     left join s on s.target_id = t.id left join i on i.target_id = t.id
     where t.created_at < p.t1 order by t.name`;
 
+  // Cada queda que tocou o mês, cortada nas bordas do mês (a que segue aberta vai até agora).
+  const outages = await sql<(Outage & { targetId: string })[]>`
+    with p as (
+      select ${first}::date::timestamp at time zone ${TZ} as t0, (${first}::date + interval '1 month')::timestamp at time zone ${TZ} as t1
+    )
+    select i.target_id, i.started_at, i.ended_at,
+           greatest(0, extract(epoch from least(coalesce(i.ended_at, now()), p.t1) - greatest(i.started_at, p.t0)))::float8 as seconds
+    from np_incidents i, p
+    where i.diagnosis = 'sem_resposta' and i.started_at < p.t1 and coalesce(i.ended_at, now()) > p.t0
+    order by i.started_at`;
+  const byTarget = new Map<string, Outage[]>();
+  for (const { targetId, ...o } of outages) byTarget.set(targetId, [...(byTarget.get(targetId) ?? []), o]);
+
   const sum = (f: (r: (typeof rows)[number]) => number) => rows.reduce((a, r) => a + f(r), 0);
   const monitored = sum((r) => r.monitoredS);
   const offlineS = sum((r) => r.offlineS);
@@ -44,6 +57,7 @@ export async function monthlyReport(month: string): Promise<Report> {
       uptime: r.monitoredS > 0 ? 1 - r.offlineS / r.monitoredS : null,
       coverage: elapsedS > 0 ? Math.min(1, (r.monitoredS + r.maintS) / elapsedS) : null,
       avgLatency: ok > 0 ? latSum / ok : null,
+      outages: byTarget.get(r.id) ?? [],
     })),
     totals: {
       uptime: monitored > 0 ? 1 - offlineS / monitored : null,

@@ -8,6 +8,7 @@ import { Icon } from '@/components/Icon';
 import { IncidentList } from '@/components/IncidentList';
 import { MaintenanceDialog, maintenanceText } from '@/components/Maintenance';
 import { useMe } from '@/components/Me';
+import { PingDialog } from '@/components/PingDialog';
 import { TargetForm } from '@/components/TargetForm';
 import { ErrorBox, Loading, StatusPill } from '@/components/ui';
 import { ago, dateTime, inMaintenance, KIND_LABEL, METHOD_LABEL, ms, percent } from '@/lib/format';
@@ -31,6 +32,7 @@ export default function TargetPage() {
   const { me } = useMe();
   const [editing, setEditing] = useState(false);
   const [planning, setPlanning] = useState(false);
+  const [pinging, setPinging] = useState(false);
   const [busy, setBusy] = useState('');
   const [problem, setProblem] = useState('');
 
@@ -79,14 +81,17 @@ export default function TargetPage() {
             {KIND_LABEL[t.kind]}, <span className="font-mono text-ink">{t.host}</span>, {METHOD_LABEL[t.method]}{t.port ? ` na porta ${t.port}` : ''}. Verificado {ago(t.lastCheckAt)}.
           </p>
         </div>
-        {me?.admin && <div className="flex flex-wrap gap-2">
-          <button className="btn btn-primary" onClick={check} disabled={!!busy || !t.active}>
+        <div className="flex flex-wrap gap-2">
+          {me?.admin && <button className="btn btn-primary" onClick={check} disabled={!!busy || !t.active}>
             <span className={busy === 'check' ? 'spin' : ''}><Icon name="refresh" size={17} /></span> {busy === 'check' ? 'Verificando…' : 'Verificar agora'}
-          </button>
-          <button className="btn" onClick={() => setPlanning(true)} disabled={!!busy || !t.active}><Icon name="wrench" size={17} /> Manutenção</button>
-          <button className="btn" onClick={() => setEditing(true)} disabled={!!busy}><Icon name="edit" size={17} /> Editar</button>
-          <button className="btn" onClick={toggle} disabled={!!busy}><Icon name={t.active ? 'pause' : 'play'} size={17} /> {t.active ? 'Pausar' : 'Ativar'}</button>
-        </div>}
+          </button>}
+          <button className="btn" onClick={() => setPinging(true)}><Icon name="ping" size={17} /> Ping</button>
+          {me?.admin && <>
+            <button className="btn" onClick={() => setPlanning(true)} disabled={!!busy || !t.active}><Icon name="wrench" size={17} /> Manutenção</button>
+            <button className="btn" onClick={() => setEditing(true)} disabled={!!busy}><Icon name="edit" size={17} /> Editar</button>
+            <button className="btn" onClick={toggle} disabled={!!busy}><Icon name={t.active ? 'pause' : 'play'} size={17} /> {t.active ? 'Pausar' : 'Ativar'}</button>
+          </>}
+        </div>
       </header>
 
       {error && <ErrorBox message={error} onRetry={refresh} />}
@@ -141,7 +146,8 @@ export default function TargetPage() {
         {me?.admin && <button className="btn btn-danger" onClick={remove} disabled={!!busy}><Icon name="trash" size={16} /> Excluir ponto</button>}
       </div>
 
-      {planning && <MaintenanceDialog target={t} onClose={() => setPlanning(false)} onSaved={() => { setPlanning(false); refresh(); }} />}
+      {pinging && <PingDialog target={t} onClose={() => setPinging(false)} />}
+      {planning &&<MaintenanceDialog target={t} onClose={() => setPlanning(false)} onSaved={() => { setPlanning(false); refresh(); }} />}
       {editing && <TargetForm target={t} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh(); }} />}
     </>
   );

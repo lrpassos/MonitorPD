@@ -119,6 +119,16 @@ async function once(t: ProbeTarget): Promise<ProbeResult> {
   return web(secure, t.host, ip, t.port ?? (secure ? 443 : 80), t.refusedIsUp);
 }
 
+/** Uma única tentativa, para a tela de Ping: nunca lança erro, devolve o motivo da falha. */
+export async function pingOnce(t: ProbeTarget): Promise<ProbeResult> {
+  try {
+    return await once(t);
+  } catch (e) {
+    if (e instanceof HostError || e instanceof InconclusiveError) return { ok: false, latencyMs: null, error: e.message };
+    throw e;
+  }
+}
+
 /** Uma rodada: até 5 tentativas do zero (DNS e conexão novos), parando na primeira resposta. Lentidão é medida duas vezes. */
 export async function probe(t: ProbeTarget): Promise<ProbeResult> {
   let last: ProbeResult = { ok: false, latencyMs: null, error: null };

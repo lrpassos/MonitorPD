@@ -5,7 +5,7 @@ import { Icon } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { ErrorBox, Loading } from '@/components/ui';
 import { dateTime, DIAGNOSIS_LABEL, duration, KIND_LABEL, monthKey, monthLabel, ms, percent } from '@/lib/format';
-import type { Report } from '@/lib/types';
+import type { Report, ReportRow } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 
 function lastMonths(n: number): string[] {
@@ -22,6 +22,53 @@ function summaryText(r: Report): string {
   return measured.length === 1
     ? `${head} Tempo offline: ${duration(worst.offlineS)}.`
     : `${head} O menor resultado foi de ${worst.name}, com ${percent(worst.uptime)} e ${duration(worst.offlineS)} offline.`;
+}
+
+/** Quanto tempo cada equipamento ficou fora do ar no mês, com cada queda listada. */
+function OutageList({ rows }: { rows: ReportRow[] }) {
+  const down = rows.filter((x) => x.outages.length > 0 || x.offlineS > 0)
+    .sort((a, b) => b.offlineS - a.offlineS);
+  return (
+    <section className="mt-6 break-inside-avoid">
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><span className="text-bad"><Icon name="off" size={20} /></span> Tempo fora do ar no mês</h2>
+      {!down.length ? (
+        <p className="card p-4 text-mute">Nenhum equipamento ficou fora do ar neste mês. 🎉</p>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {down.map((x) => (
+            <div key={x.id} className="card break-inside-avoid p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="min-w-0">
+                  <strong className="break-words">{x.name}</strong>
+                  <div className="text-xs text-mute">{KIND_LABEL[x.kind]}, {x.host}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xl font-extrabold text-bad">{duration(x.offlineS)}</div>
+                  <div className="text-xs text-mute">fora no mês, em {x.outages.length} {x.outages.length === 1 ? 'queda' : 'quedas'}</div>
+                </div>
+              </div>
+              {x.outages.length > 0 && (
+                <table className="mt-3 w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-mute"><th className="py-1 font-semibold">Caiu</th><th className="py-1 font-semibold">Voltou</th><th className="num py-1 font-semibold">Durou</th></tr>
+                  </thead>
+                  <tbody>
+                    {x.outages.map((o) => (
+                      <tr key={o.startedAt} className="border-t border-line">
+                        <td className="py-1.5">{dateTime(o.startedAt)}</td>
+                        <td className="py-1.5">{o.endedAt ? dateTime(o.endedAt) : <span className="font-bold text-bad">ainda fora</span>}</td>
+                        <td className="num py-1.5 font-semibold">{duration(o.seconds)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
 }
 
 export default function ReportPage() {
@@ -101,9 +148,10 @@ export default function ReportPage() {
               </table>
             </div>
           )}
+          {r.rows.length > 0 && <OutageList rows={r.rows} />}
           <p className="mt-4 max-w-3xl text-xs text-mute">
             Disponibilidade é o tempo com resposta dividido pelo tempo medido, a partir de verificações externas pela internet. Latência alta conta
-            como disponível. Manutenção programada não conta como queda. Cobertura é a parte do mês, desde o cadastro, em que o ponto foi de fato monitorado: quanto mais perto de 100%, mais representativo o resultado.
+            como disponível. Manutenção programada não conta como queda: por isso o total fora do mês pode ser um pouco menor que a soma das quedas listadas. Cobertura é a parte do mês, desde o cadastro, em que o ponto foi de fato monitorado: quanto mais perto de 100%, mais representativo o resultado.
           </p>
         </article>
       )}
