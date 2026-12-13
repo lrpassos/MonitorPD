@@ -61,6 +61,10 @@ export default function AboutPage() {
         <Area icon="home" title="Painel" href="/">
           <p>Todos os pontos de relance: quantos estão online, degradados e offline, a disponibilidade do mês e um card por equipamento. Toque no card para ver os detalhes.</p>
         </Area>
+        <Area icon="mikrotik" title="Grupos de equipamento" href="/">
+          <p>Na caixa ao lado da busca, escolha <b className="text-ink">MikroTik</b>, <b className="text-ink">Roteador</b> ou <b className="text-ink">Outro</b> para ver só aquele tipo. Cada opção mostra quantos equipamentos tem e avisa se algum está com problema.</p>
+          <p>Se um equipamento de outro grupo cair, uma faixa vermelha avisa no topo da lista.</p>
+        </Area>
         <Area icon="ping" title="Equipamento e Ping">
           <p>Latência agora, média e variação de 24 h, gráfico do dia, os últimos 30 dias e os incidentes. Quando há problema, mostra as causas prováveis e o que conferir.</p>
           <p>O botão <b className="text-ink">Ping</b> testa o ponto na hora, uma vez por segundo, com resumo de perda e tempos.</p>
@@ -75,7 +79,7 @@ export default function AboutPage() {
           <p>Ative as notificações neste aparelho para ser avisado mesmo com o app fechado, escolha o som do alarme e veja o histórico de avisos.</p>
         </Area>
         <Area icon="book" title="Manual" href="/manual">
-          <p>O passo a passo de cada tela, com prints reais do computador e do celular, e as dúvidas mais comuns.</p>
+          <p>O passo a passo de cada tela, com prints reais do computador e do celular, e as dúvidas mais comuns. Fica no fim do menu lateral, ou no ícone de livro no topo, no celular.</p>
         </Area>
         <Area icon="users" title="Sua conta" href={me?.admin ? '/admin' : undefined}>
           <p>O cadastro é feito com e-mail e senha e precisa ser <b className="text-ink">aprovado pelo administrador</b>. Usuários acompanham tudo; cadastrar, editar, pausar e programar manutenção é com o administrador.</p>

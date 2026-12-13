@@ -90,7 +90,7 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14px}
       </div>
       <h1>Manual do MonitorPD</h1>
       <p class="lead">Como acompanhar os equipamentos pelo computador ou pelo celular: ler o painel, entender um alarme, testar com Ping e tirar o relatório do mês.</p>
-      <div class="facts"><span>Versão 1.08</span><span>Computador e celular</span><span>Guia do usuário</span></div>
+      <div class="facts"><span>Versão 1.11</span><span>Computador e celular</span><span>Guia do usuário</span></div>
     </div>
     <figure><img class="shot" src="img/pc-01-painel.webp" alt="Painel do MonitorPD com o cumprimento, os contadores de status e os cards dos equipamentos" width="1366" height="820"></figure>
   </div>
@@ -127,11 +127,31 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14px}
         <li><b>Cumprimento e resumo:</b> "Bom dia, Luiz!" e uma frase como <i>Tudo no ar</i> ou <i>1 fora do ar</i>. Embaixo, quando foi a última rodada automática de verificação.</li>
         <li><b>Contadores:</b> quantos equipamentos estão Online, Degradados e Offline, e a disponibilidade do mês.</li>
         <li><b>Cards dos pontos:</b> nome, status, latência atual, um minigráfico das últimas leituras e a disponibilidade no mês. Os que têm problema vêm primeiro, com borda colorida.</li>
+        <li><b>Grupo:</b> a caixa ao lado da busca mostra só um tipo de equipamento. Veja logo abaixo.</li>
         <li><b>Busca:</b> digite parte do nome ou do IP para filtrar os cards.</li>
       </ul>
       <p><b>Toque em um card</b> para abrir os detalhes daquele equipamento.</p>
     </div>
-    <figure><img class="shot" src="img/pc-01-painel.webp" alt="Painel com três equipamentos online, contadores e campo de busca" loading="lazy" width="1366" height="820"><figcaption>Painel no computador. Neste manual os IPs aparecem como xxx.xxx.xxx.xxx.</figcaption></figure>
+    <figure><img class="shot" src="img/pc-01-painel.webp" alt="Painel com sete equipamentos online, contadores, caixa de grupo e campo de busca" loading="lazy" width="1366" height="828"><figcaption>Painel no computador. Neste manual os IPs aparecem como xxx.xxx.xxx.xxx.</figcaption></figure>
+  </div>
+
+  <div class="pair" style="margin-top:48px">
+    <div>
+      <h3 style="font-size:24px">Ver só um grupo de equipamento</h3>
+      <p>Os equipamentos são separados pelo <b>tipo</b> informado no cadastro: <b>MikroTik</b>, <b>Roteador</b> ou <b>Outro</b>.</p>
+      <ol class="steps">
+        <li>No painel, abra a caixa ao lado da busca. Ela começa em <b>Todos</b>.</li>
+        <li>Cada opção mostra quantos equipamentos tem, como <b>MikroTik (4)</b>. Se algum estiver com problema, aparece um aviso, como <b>⚠ 1 fora</b>.</li>
+        <li>Escolha o grupo: só os equipamentos daquele tipo ficam na tela, e o título passa a ser o nome do grupo.</li>
+        <li>Para ver tudo de novo, escolha <b>Todos</b>.</li>
+      </ol>
+      <div class="tip"><b>Nada fica escondido:</b> se você estiver vendo só um grupo e um equipamento de outro grupo cair, uma faixa vermelha aparece no topo da lista com o nome dele e o botão <b>Ver todos</b>. O app lembra o último grupo escolhido em cada aparelho.</div>
+      <figure style="margin-top:22px"><img class="shot" src="img/pc-01b-grupo.webp" alt="Painel filtrado no grupo MikroTik, com quatro equipamentos" loading="lazy" width="1366" height="820"><figcaption>Grupo MikroTik escolhido: 4 equipamentos.</figcaption></figure>
+    </div>
+    <div>
+      <div class="phoneframe"><div class="screen" tabindex="0" aria-label="Painel filtrado no celular, role para ver tudo"><img src="img/cel-01b-grupo.webp" alt="No celular, a caixa de grupo fica acima da busca" loading="lazy" width="780"></div></div>
+      <figcaption style="text-align:center">No celular, a caixa fica acima da busca</figcaption>
+    </div>
   </div>
 </div></section>
 
@@ -186,7 +206,7 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14px}
     </ol>
     <div class="tip"><b>Bom saber:</b> o teste sai do servidor do MonitorPD, em São Paulo, e usa o mesmo tipo de verificação do monitoramento. Ele não altera o status nem o histórico do equipamento.</div>
   </div>
-  <figure><img class="shot" src="img/pc-03-ping.webp" alt="Janela de Ping com 10 respostas entre 27 e 33 ms e 0% de perda" loading="lazy" width="1366" height="820"><figcaption>10 respostas, 0% de perda, média de 29 ms.</figcaption></figure>
+  <figure><img class="shot" src="img/pc-03-ping.webp" alt="Janela de Ping com 10 respostas entre 29 e 32 ms e 0% de perda" loading="lazy" width="1366" height="820"><figcaption>10 respostas, 0% de perda, média de 30 ms.</figcaption></figure>
 </div></section>
 
 <section id="alertas"><div class="wrap grid">
@@ -232,7 +252,7 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14px}
       </ol>
       <div class="tip"><b>Cobertura</b> é a parte do mês em que o ponto foi de fato monitorado. Quanto mais perto de 100%, mais confiável é o número. Manutenção programada não conta como queda.</div>
     </div>
-    <figure><img class="shot" src="img/pc-06-relatorio.webp" alt="Relatório de dezembro com 99,91% de disponibilidade, tabela por ponto e o quadro Tempo fora do ar no mês" loading="lazy" width="1366" height="901"></figure>
+    <figure><img class="shot" src="img/pc-06-relatorio.webp" alt="Relatório de dezembro com a disponibilidade geral, a tabela por ponto e o quadro Tempo fora do ar no mês" loading="lazy" width="1366" height="901"></figure>
   </div>
 </div></section>
 
@@ -261,6 +281,9 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14px}
   <h2>Dúvidas comuns</h2>
   <div style="margin-top:20px;max-width:880px">
     <details><summary>Um ponto ficou Offline. Ele caiu mesmo?</summary><p>O MonitorPD só marca Offline depois de rodadas seguidas sem resposta, cada uma com até 5 tentativas. Uma falha isolada não derruba o status. Para confirmar na hora, use o <b>Ping</b> na página do equipamento.</p></details>
+    <details><summary>Escolhi um grupo e alguns equipamentos sumiram.</summary><p>É o filtro de grupo: só aparecem os equipamentos daquele tipo. Volte a caixa para <b>Todos</b>. Se um equipamento escondido pelo filtro cair, a faixa vermelha avisa do mesmo jeito.</p></details>
+    <details><summary>Um equipamento está no grupo errado.</summary><p>O grupo é o campo <b>Equipamento</b> do cadastro (MikroTik, Roteador ou Outro). Peça ao administrador para corrigir em <b>Editar</b>.</p></details>
+    <details><summary>Onde ficam o Manual e o Sobre?</summary><p>No computador, no fim do menu lateral. No celular, nos ícones de livro (Manual) e de letra i (Sobre), no topo da tela. O Sobre explica para que serve o MonitorPD, como ele verifica os equipamentos e o que mudou em cada versão.</p></details>
     <details><summary>Por que não tenho os botões Editar, Pausar ou Manutenção?</summary><p>Essas ações são só do administrador. Usuários acompanham tudo, usam o Ping e tiram o relatório.</p></details>
     <details><summary>O alarme não tocou no celular.</summary><p>Confira se as notificações estão ativadas em <b>Alertas</b> naquele aparelho e se o navegador ou o sistema não está bloqueando. Com o app aberto, toque uma vez em "Toque para ligar o som do alarme", se ele aparecer.</p></details>
     <details><summary>O que é latência e jitter?</summary><p><b>Latência</b> é o tempo que o equipamento leva para responder, em milissegundos. <b>Jitter</b> é o quanto esse tempo varia de uma leitura para outra. Valores altos e instáveis costumam indicar link congestionado ou com problema.</p></details>
@@ -270,6 +293,6 @@ footer{padding:36px 0 60px;color:var(--mute);font-size:14px}
 
 </main>
 
-<footer><div class="wrap">MonitorPD, PRODED Tecnologia. Manual da versão 1.08, com prints reais do app em dezembro de 2026. Os endereços IP foram ocultados nas imagens.</div></footer>
+<footer><div class="wrap">MonitorPD, PRODED Tecnologia. Manual da versão 1.11, com prints reais do app em dezembro de 2026. Os endereços IP foram ocultados nas imagens.</div></footer>
 </body>
 </html>

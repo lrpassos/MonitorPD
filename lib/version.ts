@@ -1,7 +1,8 @@
 // Versão exibida no app. Cada atualização soma 0.01 e ganha uma linha no topo de CHANGELOG.
-export const APP_VERSION = '1.10';
+export const APP_VERSION = '1.11';
 
 export const CHANGELOG: { v: string; what: string }[] = [
+  { v: '1.11', what: 'Manual e Sobre atualizados com o filtro de grupo e as telas novas' },
   { v: '1.10', what: 'Filtro por grupo de equipamento (MikroTik, Roteador, Outro) no painel, com a quantidade de cada grupo e aviso de problema' },
   { v: '1.09', what: 'Manual de uso com prints reais e tela Sobre' },
   { v: '1.08', what: 'Botão Ping na página do equipamento, tempo fora do ar por equipamento no relatório e saudação com o nome de quem está logado' },
