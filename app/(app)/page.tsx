@@ -14,9 +14,12 @@ import { useApi } from '@/lib/useApi';
 const ORDER = { offline: 0, degraded: 1, unknown: 2, online: 3 };
 const rank = (t: OverviewTarget) => (t.active ? ORDER[t.status] : 4);
 
-function greeting() {
+/** "Bom dia, Fulano!" pelo horário do aparelho; usa só o primeiro nome (o administrador aparece como "Administrador"). */
+function greeting(name?: string) {
   const h = new Date().getHours();
-  return h < 5 ? 'Boa noite!' : h < 12 ? 'Bom dia!' : h < 18 ? 'Boa tarde!' : 'Boa noite!';
+  const hello = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const first = name?.trim().split(' ')[0];
+  return first ? `${hello}, ${first}!` : `${hello}!`;
 }
 
 function headline(o: Overview): string {
@@ -61,7 +64,7 @@ export default function HomePage() {
         <NetScene className="absolute inset-0 h-full w-full" />
         <div className="relative flex min-h-44 flex-wrap items-end justify-between gap-4 bg-linear-to-r from-bg/85 via-bg/40 to-transparent p-5 sm:p-7">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{greeting()}</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{greeting(me?.name)}</h1>
             <p className="mt-1 text-lg text-ink">{headline(data)}</p>
             <p className="mt-2 flex items-center gap-2 text-sm text-mute">
               <span className={`size-2 rounded-full ${stopped ? 'bg-warn' : 'live bg-ok'}`} />
