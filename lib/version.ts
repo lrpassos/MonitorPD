@@ -2,7 +2,7 @@
 export const APP_VERSION = '1.10';
 
 export const CHANGELOG: { v: string; what: string }[] = [
-  { v: '1.10', what: 'Grupos de equipamentos: botões no painel com a quantidade de cada grupo e aviso de problema' },
+  { v: '1.10', what: 'Filtro por grupo de equipamento (MikroTik, Roteador, Outro) no painel, com a quantidade de cada grupo e aviso de problema' },
   { v: '1.09', what: 'Manual de uso com prints reais e tela Sobre' },
   { v: '1.08', what: 'Botão Ping na página do equipamento, tempo fora do ar por equipamento no relatório e saudação com o nome de quem está logado' },
   { v: '1.07', what: 'Rodadas de 5 tentativas, nova rodada a cada minuto até o ponto voltar e análise do zero na volta' },
