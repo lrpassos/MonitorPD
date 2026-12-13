@@ -78,7 +78,7 @@ export default function TargetPage() {
             <StatusPill status={t.status} active={t.active} maintenance={maintenance} />
           </div>
           <p className="mt-1 text-mute">
-            {t.groupName && <><span className="font-semibold text-sky">{t.groupName}</span> · </>}{KIND_LABEL[t.kind]}, <span className="font-mono text-ink">{t.host}</span>, {METHOD_LABEL[t.method]}{t.port ? ` na porta ${t.port}` : ''}. Verificado {ago(t.lastCheckAt)}.
+            {KIND_LABEL[t.kind]}, <span className="font-mono text-ink">{t.host}</span>, {METHOD_LABEL[t.method]}{t.port ? ` na porta ${t.port}` : ''}. Verificado {ago(t.lastCheckAt)}.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

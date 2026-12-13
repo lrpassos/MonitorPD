@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { KIND_LABEL } from '@/lib/format';
-import type { Kind, Method, Overview, Target } from '@/lib/types';
-import { send, useApi } from '@/lib/useApi';
+import type { Kind, Method, Target } from '@/lib/types';
+import { send } from '@/lib/useApi';
 import { Icon } from './Icon';
 
 const METHODS: [Method, string][] = [
@@ -41,11 +41,7 @@ export function TargetForm({ target, onClose, onSaved }: { target?: Target; onCl
     failureLimit: String(target?.failureLimit ?? 2),
     flapLimit: String(target?.flapLimit ?? 4),
     refusedIsUp: target?.refusedIsUp ?? true,
-    groupName: target?.groupName ?? '',
   }));
-  // Grupos já usados viram sugestão no campo (a lista do painel já costuma estar carregada).
-  const { data: all } = useApi<Overview>('/api/overview');
-  const groups = [...new Set((all?.targets ?? []).map((t) => t.groupName).filter((g): g is string => !!g))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -89,12 +85,6 @@ export function TargetForm({ target, onClose, onSaved }: { target?: Target; onCl
               {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </Field>
-          <div className="sm:col-span-2">
-            <Field label="Grupo (opcional)" hint="Separa os pontos em botões no painel, por cliente, cidade ou como preferir. Deixe vazio para Sem grupo.">
-              <input className="field" list="np-groups" maxLength={40} placeholder="Ex.: COPEL" value={f.groupName} onChange={(e) => set({ groupName: e.target.value })} />
-              <datalist id="np-groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
-            </Field>
-          </div>
           <div className="sm:col-span-2">
             <Field label="IP real externo" hint="Também aceita nome DDNS. IPs internos (192.168, 10, 172.16 a 172.31) são recusados.">
               <input className="field" required placeholder="Ex.: 200.10.20.30" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={f.host} onChange={(e) => set({ host: e.target.value })} />

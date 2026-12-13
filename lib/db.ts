@@ -24,7 +24,7 @@ function connect(): Sql {
 }
 
 /** Aumente quando mudar lib/schema.ts ou precisar ajustar dados uma única vez. */
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 6;
 
 async function currentVersion(sql: Sql): Promise<number> {
   const [t] = await sql`select exists (select 1 from information_schema.columns
