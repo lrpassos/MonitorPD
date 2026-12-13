@@ -79,6 +79,7 @@ create table if not exists np_meta (
 alter table np_meta add column if not exists value text;
 alter table np_targets add column if not exists alarm_at timestamptz;
 alter table np_targets add column if not exists maint_until timestamptz;
+alter table np_targets add column if not exists group_name text;
 alter table np_daily add column if not exists maint_s double precision not null default 0;
 alter table np_alerts add column if not exists push integer;
 

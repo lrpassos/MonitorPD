@@ -15,6 +15,8 @@ export interface TargetInput {
   failureLimit: number;
   flapLimit: number;
   refusedIsUp: boolean;
+  /** grupo para separar os pontos no painel (cliente, cidade...); null = sem grupo */
+  groupName: string | null;
 }
 
 export interface Target extends TargetInput {

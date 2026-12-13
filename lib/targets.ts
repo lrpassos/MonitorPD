@@ -49,7 +49,20 @@ export async function parseInput(b: Record<string, unknown>): Promise<TargetInpu
     failureLimit: int(b.failureLimit, 1, WINDOW, 'Falhas seguidas'),
     flapLimit: int(b.flapLimit, 2, WINDOW - 1, 'Limite de oscilação'),
     refusedIsUp: b.refusedIsUp !== false,
+    groupName: await parseGroup(b.groupName),
   };
+}
+
+const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** Grupo opcional. Se já existe um igual (ignorando maiúsculas e acentos), usa a grafia dele: "copel" vira "COPEL". */
+async function parseGroup(v: unknown): Promise<string | null> {
+  const name = typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '';
+  if (!name) return null;
+  if (name.length > 40) throw new HttpError(400, 'Nome do grupo: até 40 letras.');
+  const sql = await db();
+  const rows = await sql<{ groupName: string }[]>`select distinct group_name from np_targets where group_name is not null`;
+  return rows.find((r) => plain(r.groupName) === plain(name))?.groupName ?? name;
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -66,9 +79,9 @@ export async function getTarget(id: string): Promise<Target> {
 export async function createTarget(i: TargetInput): Promise<Target> {
   const sql = await db();
   const [t] = await sql<Target[]>`insert into np_targets
-    (name, kind, host, method, port, interval_min, latency_limit_ms, failure_limit, flap_limit, refused_is_up)
+    (name, kind, host, method, port, interval_min, latency_limit_ms, failure_limit, flap_limit, refused_is_up, group_name)
     values (${i.name}, ${i.kind}, ${i.host}, ${i.method}, ${i.port}, ${i.intervalMin}, ${i.latencyLimitMs},
-            ${i.failureLimit}, ${i.flapLimit}, ${i.refusedIsUp}) returning *`;
+            ${i.failureLimit}, ${i.flapLimit}, ${i.refusedIsUp}, ${i.groupName}) returning *`;
   return t;
 }
 
@@ -100,7 +113,7 @@ export async function updateTarget(old: Target, i: TargetInput) {
   const sql = await db();
   await sql`update np_targets set name = ${i.name}, kind = ${i.kind}, host = ${i.host}, method = ${i.method}, port = ${i.port},
     interval_min = ${i.intervalMin}, latency_limit_ms = ${i.latencyLimitMs}, failure_limit = ${i.failureLimit},
-    flap_limit = ${i.flapLimit}, refused_is_up = ${i.refusedIsUp}, next_check_at = now() where id = ${old.id}`;
+    flap_limit = ${i.flapLimit}, refused_is_up = ${i.refusedIsUp}, group_name = ${i.groupName}, next_check_at = now() where id = ${old.id}`;
   const moved = old.host !== i.host || old.method !== i.method || old.port !== i.port || old.refusedIsUp !== i.refusedIsUp;
   if (moved) await setActive(old.id, old.active);
 }
