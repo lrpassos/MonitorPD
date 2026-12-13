@@ -20,6 +20,12 @@ const NAV = [
   ['/alertas', 'Alertas', 'bell'],
 ];
 
+// Ajuda: na lateral (computador) e como ícones no topo (celular), para não lotar a barra de baixo.
+const HELP = [
+  ['/manual', 'Manual', 'book'],
+  ['/sobre', 'Sobre', 'info'],
+];
+
 async function logout() {
   // Quem sai deixa de receber notificações neste aparelho.
   await disablePush().catch(() => undefined);
@@ -63,7 +69,15 @@ function Layout({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="mt-auto border-t border-line pt-3">
+        <nav aria-label="Ajuda" className="mt-auto flex flex-col gap-1 pb-3">
+          {HELP.map(([href, label, icon]) => (
+            <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
+              className={`flex items-center gap-3.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${active(href) ? 'bg-panel text-sky' : 'text-mute hover:bg-panel hover:text-ink'}`}>
+              <Icon name={icon} size={19} /> {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="border-t border-line pt-3">
           <p className="truncate px-3 text-sm text-mute">{me?.name}</p>
           <div className="flex items-center justify-between">
             <button className="flex items-center gap-3 rounded-xl px-3 py-2.5 font-semibold text-mute hover:text-ink" onClick={logout}><Icon name="logout" size={20} /> Sair</button>
@@ -75,7 +89,11 @@ function Layout({ children }: { children: ReactNode }) {
       <header className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+14px)] lg:hidden print:hidden">
         <Logo />
         <div className="flex items-center gap-1">
-          <span className="text-xs text-mute">v{APP_VERSION}</span>
+          <span className="mr-1 text-xs text-mute">v{APP_VERSION}</span>
+          {HELP.map(([href, label, icon]) => (
+            <Link key={href} href={href} aria-label={label} aria-current={active(href) ? 'page' : undefined}
+              className={`grid size-11 place-items-center rounded-full ${active(href) ? 'text-sky' : 'text-mute'}`}><Icon name={icon} size={21} /></Link>
+          ))}
           <button className="grid size-11 place-items-center rounded-full text-mute" onClick={logout} aria-label="Sair"><Icon name="logout" size={21} /></button>
         </div>
       </header>

@@ -1,2 +1,15 @@
-// Versão exibida no app. Cada atualização soma 0.01.
-export const APP_VERSION = '1.08';
+// Versão exibida no app. Cada atualização soma 0.01 e ganha uma linha no topo de CHANGELOG.
+export const APP_VERSION = '1.09';
+
+export const CHANGELOG: { v: string; what: string }[] = [
+  { v: '1.09', what: 'Manual de uso com prints reais e tela Sobre' },
+  { v: '1.08', what: 'Botão Ping na página do equipamento, tempo fora do ar por equipamento no relatório e saudação com o nome de quem está logado' },
+  { v: '1.07', what: 'Rodadas de 5 tentativas, nova rodada a cada minuto até o ponto voltar e análise do zero na volta' },
+  { v: '1.06', what: 'Modo Manutenção: 30 min, 1, 2 ou 4 horas ou até encerrar, verificando em silêncio' },
+  { v: '1.05', what: 'Som do alarme corrigido e duas falhas seguidas para marcar Offline' },
+  { v: '1.04', what: 'Alarme imediato acima do limite de latência e na perda de comunicação' },
+  { v: '1.03', what: 'Telas abrem na hora, com os dados carregados antes' },
+  { v: '1.02', what: 'Contas com e-mail e senha aprovadas pelo administrador, notificações no aparelho e alarme com som' },
+  { v: '1.01', what: 'Cards 4 por linha, 12 por página e busca por nome ou IP' },
+  { v: '1.0', what: 'Primeira versão do MonitorPD' },
+];
