@@ -76,12 +76,17 @@ export async function getMe(): Promise<Me> {
   const alarms = await sql<Me['alarms']>`select id, name, host, status, alarm_at as at from np_targets
     where active and status in ('offline', 'degraded') and alarm_at > now() - interval '24 hours' order by alarm_at desc`;
   const pending = who.admin ? await sql<{ name: string }[]>`select name from np_users where status = 'pending' order by created_at desc` : [];
+  // Sem ocorrência desde o fim da última (ou desde o primeiro cadastro, se nunca houve). Ocorrência aberta zera.
+  const [quiet] = await sql<{ open: boolean; since: Date | null }[]>`select
+    exists (select 1 from np_incidents where ended_at is null) as open,
+    coalesce((select max(ended_at) from np_incidents), (select min(created_at) from np_targets)) as since`;
   return {
     admin: who.admin,
     name: who.name,
     mustChange: !who.admin && who.user.mustChange,
     alarms: [...alarms],
     pending: pending.map((p) => p.name),
+    quietSince: !quiet.open && quiet.since ? new Date(quiet.since).toISOString() : null,
   };
 }
 

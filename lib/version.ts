@@ -1,7 +1,8 @@
 // Versão exibida no app. Cada atualização soma 0.01 e ganha uma linha no topo de CHANGELOG.
-export const APP_VERSION = '1.11';
+export const APP_VERSION = '1.12';
 
 export const CHANGELOG: { v: string; what: string }[] = [
+  { v: '1.12', what: 'Aviso de dias seguidos sem ocorrência, a partir de 2 dias, uma vez a cada novo dia, e luz no contorno do logo e brilho no nome, como no MestrePlayer' },
   { v: '1.11', what: 'Manual e Sobre atualizados com o filtro de grupo e as telas novas' },
   { v: '1.10', what: 'Filtro por grupo de equipamento (MikroTik, Roteador, Outro) no painel, com a quantidade de cada grupo e aviso de problema' },
   { v: '1.09', what: 'Manual de uso com prints reais e tela Sobre' },

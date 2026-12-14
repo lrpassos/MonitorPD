@@ -131,6 +131,8 @@ export interface Me {
   alarms: { id: string; name: string; host: string; at: string; status: Status }[];
   /** nomes aguardando aprovação (só para o administrador) */
   pending: string[];
+  /** desde quando não há ocorrência em nenhum ponto (null = há ocorrência aberta ou nada cadastrado) */
+  quietSince: string | null;
 }
 
 export interface PushItem {
