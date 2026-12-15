@@ -1,7 +1,8 @@
 // Versão exibida no app. Cada atualização soma 0.01 e ganha uma linha no topo de CHANGELOG.
-export const APP_VERSION = '1.13';
+export const APP_VERSION = '1.14';
 
 export const CHANGELOG: { v: string; what: string }[] = [
+  { v: '1.14', what: 'Correção: atualização do banco para o gráfico de tráfego, que não tinha rodado' },
   { v: '1.13', what: 'Gráfico de download e upload da internet nos MikroTik, enviado pelo próprio equipamento a cada minuto (script gerado no app, sem abrir portas)' },
   { v: '1.12', what: 'Aviso de dias seguidos sem ocorrência, a partir de 2 dias, uma vez a cada novo dia, e luz no contorno do logo e brilho no nome, como no MestrePlayer' },
   { v: '1.11', what: 'Manual e Sobre atualizados com o filtro de grupo e as telas novas' },
