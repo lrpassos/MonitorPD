@@ -16,6 +16,7 @@ import { NewPassword } from './NewPassword';
 const NAV = [
   ['/', 'Painel', 'home'],
   ['/incidentes', 'Incidentes', 'alert'],
+  ['/trafego', 'Tráfego', 'traffic'],
   ['/relatorio', 'Relatório', 'report'],
   ['/alertas', 'Alertas', 'bell'],
 ];
@@ -49,7 +50,7 @@ function Layout({ children }: { children: ReactNode }) {
   const admin = !!me?.admin;
   useEffect(() => {
     if (!ready) return;
-    const urls = ['/api/overview', '/api/incidents', `/api/report?month=${monthKey()}`, '/api/alerts', ...(admin ? ['/api/admin'] : [])];
+    const urls = ['/api/overview', '/api/incidents', '/api/traffic/overview',`/api/report?month=${monthKey()}`, '/api/alerts', ...(admin ? ['/api/admin'] : [])];
     const timer = setTimeout(() => urls.forEach(preload), 300);
     return () => clearTimeout(timer);
   }, [ready, admin]);

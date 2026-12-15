@@ -121,6 +121,20 @@ export interface TrafficData {
   lastAt: string | null;
 }
 
+/** Card da tela Tráfego: um MikroTik com a última hora de download/upload. */
+export interface TrafficCard {
+  id: string;
+  name: string;
+  host: string;
+  active: boolean;
+  status: Status;
+  maintUntil: string | null;
+  trafficIface: string | null;
+  trafficOn: boolean;
+  trafficAt: string | null;
+  points: TrafficPoint[];
+}
+
 export interface AlertRow {
   id: number;
   at: string;

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { HttpError } from './api';
 import { db } from './db';
-import type { Target, TrafficData, TrafficPoint, TrafficRange } from './types';
+import type { Target, TrafficCard, TrafficData, TrafficPoint, TrafficRange } from './types';
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -107,6 +107,21 @@ export async function trafficOf(t: Target, range: TrafficRange): Promise<Traffic
     avg: has ? { rx: sum.rxAvg ?? 0, tx: sum.txAvg ?? 0 } : null,
     lastAt: t.trafficAt ? new Date(t.trafficAt).toISOString() : null,
   };
+}
+
+/** Tela Tráfego: todos os MikroTik, cada um com a última hora (um ponto por minuto). */
+export async function trafficCards(): Promise<TrafficCard[]> {
+  const sql = await db();
+  const rows = await sql<(Omit<TrafficCard, 'points'> & { points: { at: string; rx: number; tx: number }[] })[]>`
+    select t.id, t.name, t.host, t.active, t.status, t.maint_until, t.traffic_iface, (t.traffic_token is not null) as traffic_on, t.traffic_at,
+      coalesce((select json_agg(json_build_object('at', x.at, 'rx', x.rx_bps, 'tx', x.tx_bps) order by x.at)
+        from np_traffic x where x.target_id = t.id and x.at > now() - interval '1 hour'), '[]'::json) as points
+    from np_targets t where t.kind = 'mikrotik' order by t.name`;
+  return rows.map((r) => ({
+    ...r,
+    trafficAt: r.trafficAt ? new Date(r.trafficAt).toISOString() : null,
+    points: r.points.map((p) => ({ at: new Date(p.at).toISOString(), rx: Number(p.rx), tx: Number(p.tx) })),
+  }));
 }
 
 /** Limpeza diária: guarda 30 dias de tráfego. */

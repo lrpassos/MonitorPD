@@ -10,7 +10,6 @@ import { MaintenanceDialog, maintenanceText } from '@/components/Maintenance';
 import { useMe } from '@/components/Me';
 import { PingDialog } from '@/components/PingDialog';
 import { TargetForm } from '@/components/TargetForm';
-import { TrafficSection } from '@/components/Traffic';
 import { ErrorBox, Loading, StatusPill } from '@/components/ui';
 import { ago, dateTime, inMaintenance, KIND_LABEL, METHOD_LABEL, ms, percent } from '@/lib/format';
 import type { TargetDetail } from '@/lib/types';
@@ -134,7 +133,16 @@ export default function TargetPage() {
         <LatencyChart readings={data.readings} limit={t.latencyLimitMs} intervalMin={t.intervalMin} />
       </section>
       {t.kind === 'mikrotik' && (t.trafficIface
-        ? <TrafficSection target={t} admin={!!me?.admin} onChanged={refresh} />
+        ? (
+          <Link href={`/trafego/${t.id}`} className="card mb-5 flex items-center gap-3 p-4 transition-colors hover:border-brand/60">
+            <span className="text-sky"><Icon name="traffic" size={22} /></span>
+            <span className="min-w-0 flex-1">
+              <strong className="block">Tráfego da internet</strong>
+              <span className="text-sm text-mute">Download e upload da interface <span className="font-mono">{t.trafficIface}</span>{me?.admin ? ' e script do MikroTik' : ''}</span>
+            </span>
+            <span className="flex items-center gap-1 text-sm font-semibold text-sky">Ver gráfico <Icon name="next" size={15} /></span>
+          </Link>
+        )
         : me?.admin && (
           <p className="card mb-5 flex items-center gap-3 p-4 text-sm text-mute">
             <span className="text-sky"><Icon name="info" size={20} /></span>
