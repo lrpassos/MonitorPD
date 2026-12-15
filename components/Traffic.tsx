@@ -115,33 +115,8 @@ function TrafficChart({ data }: { data: TrafficData }) {
   const x = (t: number) => L + ((t - t0) / (t1 - t0 || 1)) * (W - L - R);
   const y = (v: number) => T + (1 - v / top) * (H - T - B);
 
-  // Buraco nos envios (MikroTik desligado ou sem internet) interrompe a linha.
-  const line = (key: 'rx' | 'tx') => {
-    let d = '';
-    let prev = 0;
-    for (const p of pts) {
-      d += `${prev && p.t - prev <= data.step * 3000 ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p[key]).toFixed(1)}`;
-      prev = p.t;
-    }
-    return d;
-  };
-  const area = (key: 'rx' | 'tx') => {
-    // área só nos trechos contínuos
-    let d = '';
-    let run: typeof pts = [];
-    const flush = () => {
-      if (run.length > 1) {
-        d += `M${x(run[0].t).toFixed(1)} ${y(0).toFixed(1)}` + run.map((p) => `L${x(p.t).toFixed(1)} ${y(p[key]).toFixed(1)}`).join('') + `L${x(run[run.length - 1].t).toFixed(1)} ${y(0).toFixed(1)}Z`;
-      }
-      run = [];
-    };
-    for (const p of pts) {
-      if (run.length && p.t - run[run.length - 1].t > data.step * 3000) flush();
-      run.push(p);
-    }
-    flush();
-    return d;
-  };
+  // Linha simples e contínua ligando todos os pontos (mesmo com intervalo entre envios).
+  const line = (key: 'rx' | 'tx') => pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p[key]).toFixed(1)}`).join('');
 
   const move = (e: PointerEvent<SVGSVGElement>) => {
     const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
@@ -178,8 +153,12 @@ function TrafficChart({ data }: { data: TrafficData }) {
           {Array.from({ length: ticks }, (_, i) => t0 + ((t1 - t0) * i) / (ticks - 1)).map((t, i) => (
             <text key={t} x={x(t)} y={H - 7} fontSize={11} fill="var(--color-mute)" textAnchor={i === 0 ? 'start' : i === ticks - 1 ? 'end' : 'middle'}>{tick(t)}</text>
           ))}
-          <path d={area('rx')} fill={DOWN} fillOpacity={0.12} />
-          <path d={area('tx')} fill={UP} fillOpacity={0.1} />
+          {pts.length === 1 && (
+            <>
+              <circle cx={x(pts[0].t)} cy={y(pts[0].rx)} r={3} fill={DOWN} />
+              <circle cx={x(pts[0].t)} cy={y(pts[0].tx)} r={3} fill={UP} />
+            </>
+          )}
           <path d={line('rx')} fill="none" stroke={DOWN} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           <path d={line('tx')} fill="none" stroke={UP} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           {h && (
