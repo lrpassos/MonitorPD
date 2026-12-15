@@ -52,9 +52,11 @@ export async function makeScript(t: Target, origin: string): Promise<{ script: s
   await sql`update np_targets set traffic_token = ${hash(token)}, traffic_rx = null, traffic_tx = null where id = ${t.id}`;
 
   const url = `${origin}/api/traffic`;
+  // O agendamento vem antes do bloco { }: na colagem, o terminal do MikroTik às vezes engole o comando logo depois dele.
   const script = [
     `/system scheduler remove [find name="${NAME}"]`,
     `/system script remove [find name="${NAME}"]`,
+    `/system scheduler add name="${NAME}" interval=1m on-event="/system script run ${NAME}" policy=ftp,read,write,test comment="MonitorPD: grafico de trafego"`,
     `/system script add name="${NAME}" dont-require-permissions=yes comment="MonitorPD: envia o trafego da WAN" source={`,
     `:local iface "${t.trafficIface}"`,
     `:local i [/interface find name=$iface]`,
@@ -63,7 +65,7 @@ export async function makeScript(t: Target, origin: string): Promise<{ script: s
     `:local tx [/interface get $i tx-byte]`,
     `:do { /tool fetch url="${url}" http-method=post http-header-field="Content-Type: application/json,Authorization: Bearer ${token}" http-data="{\\"rx\\":$rx,\\"tx\\":$tx}" output=none check-certificate=no } on-error={ :log warning "MonitorPD: falha ao enviar o trafego" }`,
     `}`,
-    `/system scheduler add name="${NAME}" interval=1m on-event="/system script run ${NAME}" policy=ftp,read,write,test comment="MonitorPD: grafico de trafego"`,
+    '',
   ].join('\n');
   return { script };
 }
