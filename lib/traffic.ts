@@ -10,7 +10,10 @@ const NAME = 'monitorpd-trafego';
 
 /** Intervalo aceito entre dois envios para virar um ponto do gráfico (fora disso só guarda os contadores). */
 const MIN_GAP_S = 20;
-const MAX_GAP_S = 600;
+const MAX_GAP_S = 1200; // 20 min: com envio a cada 5 min, tolera até 3 envios perdidos
+
+/** Intervalo do agendamento criado no MikroTik. */
+export const SEND_EVERY_MIN = 5;
 
 /**
  * Recebe os contadores da WAN enviados pelo MikroTik ({ rx, tx } em bytes, com "Authorization: Bearer token").
@@ -56,7 +59,7 @@ export async function makeScript(t: Target, origin: string): Promise<{ script: s
   const script = [
     `/system scheduler remove [find name="${NAME}"]`,
     `/system script remove [find name="${NAME}"]`,
-    `/system scheduler add name="${NAME}" interval=1m on-event="/system script run ${NAME}" policy=ftp,read,write,test comment="MonitorPD: grafico de trafego"`,
+    `/system scheduler add name="${NAME}" interval=${SEND_EVERY_MIN}m on-event="/system script run ${NAME}" policy=ftp,read,write,test comment="MonitorPD: grafico de trafego"`,
     `/system script add name="${NAME}" dont-require-permissions=yes comment="MonitorPD: envia o trafego da WAN" source={`,
     `:local iface "${t.trafficIface}"`,
     `:local i [/interface find name=$iface]`,

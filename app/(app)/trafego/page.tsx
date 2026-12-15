@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import { useMe } from '@/components/Me';
-import { rate } from '@/components/Traffic';
+import { FRESH_MS, rate } from '@/components/Traffic';
 import { ErrorBox, Loading } from '@/components/ui';
 import { ago, inMaintenance, STATUS_LABEL } from '@/lib/format';
 import type { Status, TrafficCard, TrafficPoint } from '@/lib/types';
@@ -36,8 +36,8 @@ function Spark({ points }: { points: TrafficPoint[] }) {
 
 function Card({ c }: { c: TrafficCard }) {
   const last = c.points[c.points.length - 1];
-  const fresh = !!last && Date.now() - new Date(last.at).getTime() < 3 * 60_000;
-  const silent = c.trafficOn && (!c.trafficAt || Date.now() - new Date(c.trafficAt).getTime() > 5 * 60_000);
+  const fresh = !!last && Date.now() - new Date(last.at).getTime() < FRESH_MS;
+  const silent = c.trafficOn && (!c.trafficAt || Date.now() - new Date(c.trafficAt).getTime() > FRESH_MS);
   const st = !c.active ? 'Pausado' : inMaintenance(c) ? 'Manutenção' : STATUS_LABEL[c.status];
   const dot = !c.active || inMaintenance(c) ? 'bg-mute' : DOT[c.status];
   return (

@@ -11,6 +11,9 @@ import { ErrorBox, Loading } from './ui';
 const DOWN = 'var(--color-sky)';
 const UP = 'var(--color-ok)';
 
+/** O MikroTik envia a cada 5 minutos (ou 1, nos scripts antigos): até 11 min o dado ainda é "de agora". */
+export const FRESH_MS = 11 * 60_000;
+
 const RANGES: [TrafficRange, string][] = [['6h', '6 h'], ['24h', '24 h'], ['7d', '7 dias'], ['30d', '30 dias']];
 
 /** bits por segundo em texto: 850 kbps, 12,4 Mbps, 1,2 Gbps */
@@ -39,9 +42,9 @@ export function TrafficSection({ target, admin, onChanged }: { target: Target; a
   const { data, error, refresh } = useApi<TrafficData>(`/api/targets/${target.id}/traffic?range=${range}`, 60_000);
 
   const last = data?.points[data.points.length - 1];
-  const fresh = !!last && Date.now() - new Date(last.at).getTime() < 3 * 60_000;
+  const fresh = !!last && Date.now() - new Date(last.at).getTime() < FRESH_MS;
   const lastAt = data?.lastAt ?? target.trafficAt;
-  const silent = target.trafficOn && (!lastAt || Date.now() - new Date(lastAt).getTime() > 5 * 60_000);
+  const silent = target.trafficOn && (!lastAt || Date.now() - new Date(lastAt).getTime() > FRESH_MS);
 
   return (
     <section className="card mb-5 p-5">
@@ -98,7 +101,7 @@ function TrafficChart({ data }: { data: TrafficData }) {
 
   const pts = data.points.map((p) => ({ ...p, t: new Date(p.at).getTime() }));
   if (!pts.length) {
-    return <div ref={box}><p className="text-mute">Ainda não há dados neste período. O primeiro ponto aparece uns 2 minutos depois de o script começar a rodar.</p></div>;
+    return <div ref={box}><p className="text-mute">Ainda não há dados neste período. O primeiro ponto aparece uns 10 minutos depois de o script começar a rodar.</p></div>;
   }
 
   const H = 240;
@@ -181,7 +184,7 @@ function TrafficChart({ data }: { data: TrafficData }) {
       <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-mute">
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded" style={{ background: DOWN }} /> Download</span>
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded" style={{ background: UP }} /> Upload</span>
-        <span>Em {mega ? 'Mbps' : 'kbps'}, média de cada {data.step >= 3600 ? 'hora' : data.step > 60 ? '10 minutos' : 'minuto'}.</span>
+        <span>Em {mega ? 'Mbps' : 'kbps'}, {data.step >= 3600 ? 'média de cada hora' : data.step > 60 ? 'média de cada 10 minutos' : 'média entre um envio do MikroTik e o seguinte'}.</span>
       </p>
     </>
   );
@@ -227,7 +230,7 @@ function ScriptDialog({ target, onClose }: { target: Target; onClose: () => void
       {!script ? (
         <>
           <p className="mt-3">
-            O script faz o MikroTik enviar ao MonitorPD, a cada minuto, quanto passou pela interface <span className="font-mono text-sky">{target.trafficIface}</span>.
+            O script faz o MikroTik enviar ao MonitorPD, a cada 5 minutos, quanto passou pela interface <span className="font-mono text-sky">{target.trafficIface}</span>.
             Nenhuma porta é aberta no equipamento.
           </p>
           {target.trafficOn && (
@@ -241,7 +244,7 @@ function ScriptDialog({ target, onClose }: { target: Target; onClose: () => void
           <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
             <li>No Winbox, abra <strong>New Terminal</strong>.</li>
             <li>Cole o script inteiro (clique com o botão direito, <strong>Paste</strong>) e tecle Enter.</li>
-            <li>Em uns 2 minutos o gráfico começa a aparecer aqui.</li>
+            <li>Em uns 10 minutos o gráfico começa a aparecer aqui.</li>
           </ol>
           <textarea readOnly value={script} rows={12} onFocus={(e) => e.currentTarget.select()}
             className="mt-3 w-full resize-y rounded-2xl border border-line bg-[#050c1b] p-3 font-mono text-[12px] leading-relaxed text-[#d7e6ff]" />
