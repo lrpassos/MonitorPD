@@ -41,11 +41,29 @@ function Channels({ data, refresh }: { data: AlertsInfo; refresh: () => void }) 
     setBusy(false);
   }
 
+  async function weekly() {
+    setBusy(true);
+    setMsg('');
+    try {
+      const r = await send<{ period: string; telegram: string; whatsapp: string }>('POST', '/api/alerts/weekly');
+      setMsg(`Relatório semanal (${r.period}). Telegram: ${r.telegram}. WhatsApp: ${r.whatsapp}.`);
+      refresh();
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+    setBusy(false);
+  }
+
   return (
     <section className="mb-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold">Outros canais</h2>
-        <button className="btn" onClick={test} disabled={busy || (!c.telegram && !c.whatsapp)}><Icon name="send" size={17} /> {busy ? 'Enviando…' : 'Testar canais'}</button>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn" onClick={weekly} disabled={busy || !c.telegram} title="Envia agora o relatório da semana passada, o mesmo que sai toda segunda às 07:59">
+            <Icon name="send" size={17} /> Enviar relatório semanal
+          </button>
+          <button className="btn" onClick={test} disabled={busy || (!c.telegram && !c.whatsapp)}><Icon name="send" size={17} /> {busy ? 'Enviando…' : 'Testar canais'}</button>
+        </div>
       </div>
       {msg && <p role="status" className="card mb-3 p-3 text-sm">{msg}</p>}
       <div className="grid gap-3 md:grid-cols-3">
@@ -57,7 +75,7 @@ function Channels({ data, refresh }: { data: AlertsInfo; refresh: () => void }) 
   );
 }
 
-const TONE: Record<string, string> = { queda: 'text-bad', degradacao: 'text-warn', recuperacao: 'text-ok', teste: 'text-sky' };
+const TONE: Record<string, string> = { queda: 'text-bad', degradacao: 'text-warn', recuperacao: 'text-ok', teste: 'text-sky', semanal: 'text-sky' };
 
 export default function AlertsPage() {
   const { me } = useMe();

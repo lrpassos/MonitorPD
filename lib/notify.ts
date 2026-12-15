@@ -51,7 +51,34 @@ async function sendTelegram(text: string): Promise<string> {
   return toAll(list(process.env.TELEGRAM_CHAT_ID), (chat_id) => post(url, { chat_id, text }));
 }
 
-async function sendWhatsapp(text: string): Promise<string> {
+/** Legenda de arquivo no Telegram aceita até 1024 caracteres. */
+const CAPTION_MAX = 1024;
+
+async function postFile(url: string, form: FormData) {
+  const res = await fetch(url, { method: 'POST', body: form, signal: AbortSignal.timeout(15000), cache: 'no-store' }).catch((e) => {
+    throw new Error(e?.name === 'TimeoutError' ? 'tempo esgotado' : 'sem conexão com o serviço');
+  });
+  if (res.ok) return;
+  const data = await res.json().catch(() => null);
+  throw new Error(`HTTP ${res.status} ${String(data?.description ?? '').slice(0, 160)}`.trim());
+}
+
+/** Manda um texto e um arquivo (o texto vai como legenda quando cabe; senão, numa mensagem antes). */
+export async function sendTelegramFile(text: string, fileName: string, content: string, mime = 'text/html'): Promise<string> {
+  if (!channels().telegram) return OFF;
+  const base = `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}`;
+  const fits = text.length <= CAPTION_MAX;
+  return toAll(list(process.env.TELEGRAM_CHAT_ID), async (chat_id) => {
+    if (!fits) await post(`${base}/sendMessage`, { chat_id, text });
+    const form = new FormData();
+    form.append('chat_id', chat_id);
+    form.append('document', new Blob([content], { type: `${mime}; charset=utf-8` }), fileName);
+    if (fits) form.append('caption', text);
+    await postFile(`${base}/sendDocument`, form);
+  });
+}
+
+export async function sendWhatsapp(text: string): Promise<string> {
   if (!channels().whatsapp) return OFF;
   const e = process.env;
   const to = list(e.WHATSAPP_TO);
@@ -79,14 +106,16 @@ export async function notify(text: string) {
   return { telegram, whatsapp, undelivered: both.some((s) => s.startsWith('falhou')) && !both.some((s) => s.startsWith('enviado')) };
 }
 
-const HEAD: Record<Exclude<AlertEvent, 'teste'>, string> = {
+type DeviceEvent = Exclude<AlertEvent, 'teste' | 'semanal'>;
+
+const HEAD: Record<DeviceEvent, string> = {
   queda: '🔴 QUEDA',
   degradacao: '🟠 DEGRADAÇÃO',
   recuperacao: '🟢 RECUPERAÇÃO',
 };
 
 export function alertText(
-  event: Exclude<AlertEvent, 'teste'>,
+  event: DeviceEvent,
   t: Pick<Target, 'name' | 'kind' | 'host'>,
   at: Date,
   diagnosis: string,

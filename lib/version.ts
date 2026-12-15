@@ -1,7 +1,8 @@
 // Versão exibida no app. Cada atualização soma 0.01 e ganha uma linha no topo de CHANGELOG.
-export const APP_VERSION = '1.15';
+export const APP_VERSION = '1.16';
 
 export const CHANGELOG: { v: string; what: string }[] = [
+  { v: '1.16', what: 'Relatório semanal pelo Telegram toda segunda às 07:59: resumo na mensagem e relatório completo em HTML anexo' },
   { v: '1.15', what: 'Script do MikroTik cria o agendamento antes do script, para não ficar de fora na colagem' },
   { v: '1.14', what: 'Correção: atualização do banco para o gráfico de tráfego, que não tinha rodado' },
   { v: '1.13', what: 'Gráfico de download e upload da internet nos MikroTik, enviado pelo próprio equipamento a cada minuto (script gerado no app, sem abrir portas)' },

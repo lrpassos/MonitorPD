@@ -5,12 +5,19 @@ import type { Outage, Report, ReportRow } from './types';
 
 export async function monthlyReport(month: string): Promise<Report> {
   if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, 'Mês inválido.');
+  const [y, m] = month.split('-').map(Number);
+  const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+  return { month, ...(await periodReport(`${month}-01`, next)) };
+}
+
+/** Relatório de um período de dias inteiros no fuso do app: de d0 (incluso) a d1 (excluso), datas AAAA-MM-DD. */
+export async function periodReport(d0: string, d1: string): Promise<Omit<Report, 'month'>> {
   const sql = await db();
-  const first = `${month}-01`;
+  const first = d0;
   const rows = await sql<(Omit<ReportRow, 'outages'> & { elapsedS: number; latSum: number; okChecks: number })[]>`
     with p as (
       select d0, d1, d0::timestamp at time zone ${TZ} as t0, d1::timestamp at time zone ${TZ} as t1
-      from (select ${first}::date as d0, (${first}::date + interval '1 month')::date as d1) x
+      from (select ${first}::date as d0, ${d1}::date as d1) x
     ), s as (
       select target_id, sum(monitored_s) as monitored_s, sum(offline_s) as offline_s, sum(maint_s) as maint_s, sum(lat_sum) as lat_sum,
              sum(ok_checks)::int as ok_checks, max(lat_max) as max_latency
@@ -32,10 +39,10 @@ export async function monthlyReport(month: string): Promise<Report> {
     left join s on s.target_id = t.id left join i on i.target_id = t.id
     where t.created_at < p.t1 order by t.name`;
 
-  // Cada queda que tocou o mês, cortada nas bordas do mês (a que segue aberta vai até agora).
+  // Cada queda que tocou o período, cortada nas bordas dele (a que segue aberta vai até agora).
   const outages = await sql<(Outage & { targetId: string })[]>`
     with p as (
-      select ${first}::date::timestamp at time zone ${TZ} as t0, (${first}::date + interval '1 month')::timestamp at time zone ${TZ} as t1
+      select ${first}::date::timestamp at time zone ${TZ} as t0, ${d1}::date::timestamp at time zone ${TZ} as t1
     )
     select i.target_id, i.started_at, i.ended_at,
            greatest(0, extract(epoch from least(coalesce(i.ended_at, now()), p.t1) - greatest(i.started_at, p.t0)))::float8 as seconds
@@ -50,7 +57,6 @@ export async function monthlyReport(month: string): Promise<Report> {
   const offlineS = sum((r) => r.offlineS);
   const okChecks = sum((r) => r.okChecks);
   return {
-    month,
     generatedAt: new Date().toISOString(),
     rows: rows.map(({ elapsedS, latSum, okChecks: ok, ...r }) => ({
       ...r,

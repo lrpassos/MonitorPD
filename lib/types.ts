@@ -2,7 +2,7 @@ export type Kind = 'mikrotik' | 'roteador' | 'outro';
 export type Method = 'tcp' | 'http' | 'https' | 'icmp';
 export type Status = 'unknown' | 'online' | 'degraded' | 'offline';
 export type DiagnosisType = 'sem_resposta' | 'latencia_alta' | 'oscilacao';
-export type AlertEvent = 'queda' | 'degradacao' | 'recuperacao' | 'teste';
+export type AlertEvent = 'queda' | 'degradacao' | 'recuperacao' | 'teste' | 'semanal';
 
 export interface TargetInput {
   name: string;
