@@ -106,6 +106,25 @@ create table if not exists np_push (
   silenced_at timestamptz
 );
 
+-- Gráfico de tráfego dos MikroTik: o próprio equipamento envia os contadores da WAN a cada minuto.
+-- traffic_token guarda só o hash (sha256) do token que vai no script.
+alter table np_targets add column if not exists traffic_iface text;
+alter table np_targets add column if not exists traffic_token text;
+alter table np_targets add column if not exists traffic_rx bigint;
+alter table np_targets add column if not exists traffic_tx bigint;
+alter table np_targets add column if not exists traffic_at timestamptz;
+create unique index if not exists np_targets_traffic_token on np_targets (traffic_token);
+
+create table if not exists np_traffic (
+  target_id uuid not null references np_targets(id) on delete cascade,
+  at timestamptz not null,
+  rx_bps real not null,
+  tx_bps real not null,
+  primary key (target_id, at)
+);
+create index if not exists np_traffic_at on np_traffic (at);
+
+alter table np_traffic enable row level security;
 alter table np_users enable row level security;
 alter table np_push enable row level security;
 alter table np_targets enable row level security;

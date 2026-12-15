@@ -1,0 +1,115 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { HttpError } from './api';
+import { db } from './db';
+import type { Target, TrafficData, TrafficPoint, TrafficRange } from './types';
+
+const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+
+/** Nome do script e do agendamento criados no MikroTik. */
+const NAME = 'monitorpd-trafego';
+
+/** Intervalo aceito entre dois envios para virar um ponto do gráfico (fora disso só guarda os contadores). */
+const MIN_GAP_S = 20;
+const MAX_GAP_S = 600;
+
+/**
+ * Recebe os contadores da WAN enviados pelo MikroTik ({ rx, tx } em bytes, com "Authorization: Bearer token").
+ * A velocidade é a diferença para o envio anterior dividida pelo tempo entre os dois.
+ */
+export async function ingest(req: Request) {
+  const m = /^Bearer ([a-f0-9]{48})$/.exec((req.headers.get('authorization') ?? '').trim());
+  if (!m) throw new HttpError(401, 'Não autorizado');
+  const body = await req.json().catch(() => null) as { rx?: unknown; tx?: unknown } | null;
+  const rx = Number(body?.rx);
+  const tx = Number(body?.tx);
+  if (!Number.isFinite(rx) || !Number.isFinite(tx) || rx < 0 || tx < 0) throw new HttpError(400, 'Envie rx e tx em bytes.');
+
+  const sql = await db();
+  const [row] = await sql<{ id: string; prevRx: string | null; prevTx: string | null; secs: number | null }[]>`
+    update np_targets t set traffic_rx = ${String(Math.trunc(rx))}::bigint, traffic_tx = ${String(Math.trunc(tx))}::bigint, traffic_at = now()
+    from (select id, traffic_rx, traffic_tx, traffic_at from np_targets where traffic_token = ${hash(m[1])} for update) o
+    where t.id = o.id
+    returning t.id, o.traffic_rx::text as prev_rx, o.traffic_tx::text as prev_tx, extract(epoch from now() - o.traffic_at)::float8 as secs`;
+  if (!row) throw new HttpError(401, 'Não autorizado');
+
+  const { prevRx, prevTx, secs } = row;
+  // Sem envio anterior, intervalo estranho ou contador zerado (reinício do MikroTik): só recomeça a contagem.
+  if (prevRx === null || prevTx === null || secs === null || secs < MIN_GAP_S || secs > MAX_GAP_S) return { ok: true };
+  const dRx = rx - Number(prevRx);
+  const dTx = tx - Number(prevTx);
+  if (dRx < 0 || dTx < 0) return { ok: true };
+  await sql`insert into np_traffic (target_id, at, rx_bps, tx_bps)
+    values (${row.id}, now(), ${(dRx * 8) / secs}, ${(dTx * 8) / secs}) on conflict do nothing`;
+  return { ok: true };
+}
+
+/** Gera um token novo (o anterior para de valer) e devolve o script para colar no terminal do MikroTik. */
+export async function makeScript(t: Target, origin: string): Promise<{ script: string }> {
+  if (t.kind !== 'mikrotik') throw new HttpError(400, 'O gráfico de tráfego é só para MikroTik.');
+  if (!t.trafficIface) throw new HttpError(400, 'Informe a interface WAN no cadastro do ponto (Editar).');
+  const token = randomBytes(24).toString('hex');
+  const sql = await db();
+  await sql`update np_targets set traffic_token = ${hash(token)}, traffic_rx = null, traffic_tx = null where id = ${t.id}`;
+
+  const url = `${origin}/api/traffic`;
+  const script = [
+    `/system scheduler remove [find name="${NAME}"]`,
+    `/system script remove [find name="${NAME}"]`,
+    `/system script add name="${NAME}" dont-require-permissions=yes comment="MonitorPD: envia o trafego da WAN" source={`,
+    `:local iface "${t.trafficIface}"`,
+    `:local i [/interface find name=$iface]`,
+    `:if ([:len $i] = 0) do={ :log warning "MonitorPD: interface $iface nao encontrada"; :error "interface" }`,
+    `:local rx [/interface get $i rx-byte]`,
+    `:local tx [/interface get $i tx-byte]`,
+    `:do { /tool fetch url="${url}" http-method=post http-header-field="Content-Type: application/json,Authorization: Bearer ${token}" http-data="{\\"rx\\":$rx,\\"tx\\":$tx}" output=none check-certificate=no } on-error={ :log warning "MonitorPD: falha ao enviar o trafego" }`,
+    `}`,
+    `/system scheduler add name="${NAME}" interval=1m on-event="/system script run ${NAME}" policy=ftp,read,write,test comment="MonitorPD: grafico de trafego"`,
+  ].join('\n');
+  return { script };
+}
+
+const RANGES: Record<TrafficRange, { hours: number; step: number }> = {
+  '6h': { hours: 6, step: 60 },
+  '24h': { hours: 24, step: 60 },
+  '7d': { hours: 24 * 7, step: 600 },
+  '30d': { hours: 24 * 30, step: 3600 },
+};
+
+export function parseRange(v: string | null): TrafficRange {
+  return v && v in RANGES ? (v as TrafficRange) : '24h';
+}
+
+/** Pontos do gráfico. Em 7 e 30 dias, cada ponto é a média de 10 minutos ou de 1 hora. */
+export async function trafficOf(t: Target, range: TrafficRange): Promise<TrafficData> {
+  const { hours, step } = RANGES[range];
+  const sql = await db();
+  const since = sql`now() - ${hours}::int * interval '1 hour'`;
+  const [points, [sum]] = await Promise.all([
+    step === 60
+      ? sql<TrafficPoint[]>`select at, rx_bps::float8 as rx, tx_bps::float8 as tx from np_traffic
+          where target_id = ${t.id} and at > ${since} order by at`
+      : sql<TrafficPoint[]>`select to_timestamp(floor(extract(epoch from at) / ${step}) * ${step}) as at,
+          avg(rx_bps)::float8 as rx, avg(tx_bps)::float8 as tx from np_traffic
+          where target_id = ${t.id} and at > ${since} group by 1 order by 1`,
+    sql<{ n: number; rxMax: number | null; txMax: number | null; rxAvg: number | null; txAvg: number | null }[]>`
+      select count(*)::int as n, max(rx_bps)::float8 as rx_max, max(tx_bps)::float8 as tx_max,
+        avg(rx_bps)::float8 as rx_avg, avg(tx_bps)::float8 as tx_avg
+      from np_traffic where target_id = ${t.id} and at > ${since}`,
+  ]);
+  const has = sum.n > 0;
+  return {
+    range,
+    step,
+    points: points.map((p) => ({ at: new Date(p.at).toISOString(), rx: p.rx, tx: p.tx })),
+    peak: has ? { rx: sum.rxMax ?? 0, tx: sum.txMax ?? 0 } : null,
+    avg: has ? { rx: sum.rxAvg ?? 0, tx: sum.txAvg ?? 0 } : null,
+    lastAt: t.trafficAt ? new Date(t.trafficAt).toISOString() : null,
+  };
+}
+
+/** Limpeza diária: guarda 30 dias de tráfego. */
+export async function cleanupTraffic() {
+  const sql = await db();
+  const r = await sql`delete from np_traffic where at < now() - interval '31 days'`;
+  return r.count;
+}

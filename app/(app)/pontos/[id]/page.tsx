@@ -10,6 +10,7 @@ import { MaintenanceDialog, maintenanceText } from '@/components/Maintenance';
 import { useMe } from '@/components/Me';
 import { PingDialog } from '@/components/PingDialog';
 import { TargetForm } from '@/components/TargetForm';
+import { TrafficSection } from '@/components/Traffic';
 import { ErrorBox, Loading, StatusPill } from '@/components/ui';
 import { ago, dateTime, inMaintenance, KIND_LABEL, METHOD_LABEL, ms, percent } from '@/lib/format';
 import type { TargetDetail } from '@/lib/types';
@@ -132,6 +133,14 @@ export default function TargetPage() {
         <h2 className="mb-3 text-lg font-bold">Latência nas últimas 24 horas</h2>
         <LatencyChart readings={data.readings} limit={t.latencyLimitMs} intervalMin={t.intervalMin} />
       </section>
+      {t.kind === 'mikrotik' && (t.trafficIface
+        ? <TrafficSection target={t} admin={!!me?.admin} onChanged={refresh} />
+        : me?.admin && (
+          <p className="card mb-5 flex items-center gap-3 p-4 text-sm text-mute">
+            <span className="text-sky"><Icon name="info" size={20} /></span>
+            Para ver o gráfico de download e upload deste MikroTik, clique em Editar e informe a interface WAN.
+          </p>
+        ))}
       <section className="card mb-5 p-5">
         <h2 className="mb-3 text-lg font-bold">Disponibilidade nos últimos 30 dias</h2>
         <DayStrip days={data.days} />

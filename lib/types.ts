@@ -15,9 +15,15 @@ export interface TargetInput {
   failureLimit: number;
   flapLimit: number;
   refusedIsUp: boolean;
+  /** interface WAN do MikroTik para o gráfico de tráfego (só MikroTik) */
+  trafficIface: string | null;
 }
 
 export interface Target extends TargetInput {
+  /** já tem script de tráfego gerado */
+  trafficOn: boolean;
+  /** último envio de contadores pelo MikroTik */
+  trafficAt: string | null;
   id: string;
   active: boolean;
   status: Status;
@@ -93,6 +99,26 @@ export interface TargetDetail {
   metrics: Metrics;
   diagnosis: DiagnosisText | null;
   summary: string | null;
+}
+
+export type TrafficRange = '6h' | '24h' | '7d' | '30d';
+
+export interface TrafficPoint {
+  at: string;
+  /** download (recebido pela WAN), em bits por segundo */
+  rx: number;
+  /** upload (enviado pela WAN), em bits por segundo */
+  tx: number;
+}
+
+export interface TrafficData {
+  range: TrafficRange;
+  /** segundos de cada ponto (60 = um por minuto) */
+  step: number;
+  points: TrafficPoint[];
+  peak: { rx: number; tx: number } | null;
+  avg: { rx: number; tx: number } | null;
+  lastAt: string | null;
 }
 
 export interface AlertRow {

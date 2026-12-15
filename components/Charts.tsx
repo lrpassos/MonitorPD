@@ -30,12 +30,12 @@ export function PulseBars({ readings, limit }: { readings: Reading[]; limit: num
   );
 }
 
-function niceTop(v: number): number {
+export function niceTop(v: number): number {
   const p = 10 ** Math.floor(Math.log10(Math.max(v, 1)));
   return [1, 1.5, 2, 3, 4, 5, 8, 10].map((k) => k * p).find((k) => k >= v) ?? v;
 }
 
-const hour = (t: number) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+export const hour = (t: number) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 export function LatencyChart({ readings, limit, intervalMin }: { readings: Reading[]; limit: number; intervalMin: number }) {
   const box = useRef<HTMLDivElement>(null);

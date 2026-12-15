@@ -5,6 +5,7 @@ import { duration } from './format';
 import { alertText, notify } from './notify';
 import { pushTo, repeatAlarms } from './push';
 import { InconclusiveError, probe, selfOnline, type ProbeResult } from './probe';
+import { cleanupTraffic } from './traffic';
 import type { Reading, Status, Target } from './types';
 
 const BATCH = 50;
@@ -209,5 +210,5 @@ export async function cleanup() {
   const days = Math.max(2, Number(process.env.RETENTION_DAYS) || 45);
   const readings = await sql`delete from np_readings where at < now() - ${days}::int * interval '1 day'`;
   await sql`delete from np_alerts where at < now() - interval '1 year'`;
-  return { removed: readings.count };
+  return { removed: readings.count, traffic: await cleanupTraffic() };
 }

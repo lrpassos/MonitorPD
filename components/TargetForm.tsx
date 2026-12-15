@@ -41,6 +41,7 @@ export function TargetForm({ target, onClose, onSaved }: { target?: Target; onCl
     failureLimit: String(target?.failureLimit ?? 2),
     flapLimit: String(target?.flapLimit ?? 4),
     refusedIsUp: target?.refusedIsUp ?? true,
+    trafficIface: target?.trafficIface ?? '',
   }));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -112,6 +113,18 @@ export function TargetForm({ target, onClose, onSaved }: { target?: Target; onCl
           <Field label="Trocas para Oscilação" hint="De 2 a 9 trocas entre resposta e falha, nas últimas 10 verificações.">
             <input className="field" inputMode="numeric" required value={f.flapLimit} onChange={(e) => set({ flapLimit: e.target.value.trim() })} />
           </Field>
+          {f.kind === 'mikrotik' && (
+            <div className="sm:col-span-2">
+              <Field label="Interface WAN (gráfico de download e upload, opcional)"
+                hint="Nome exato da interface de internet no MikroTik, como aparece no Winbox. Depois de salvar, gere o script na página do ponto.">
+                <input className="field font-mono" maxLength={64} placeholder="Ex.: ether1-PRODED-LINK" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                  value={f.trafficIface} onChange={(e) => set({ trafficIface: e.target.value })} />
+              </Field>
+              {target?.trafficOn && f.trafficIface.trim() !== (target.trafficIface ?? '') && (
+                <p className="mt-1.5 text-xs text-warn">Trocar a interface desliga o script atual. Gere e cole um script novo no MikroTik.</p>
+              )}
+            </div>
+          )}
           <label className="flex gap-3 text-sm sm:col-span-2">
             <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand" checked={f.refusedIsUp} onChange={(e) => set({ refusedIsUp: e.target.checked })} />
             <span><strong>Conexão recusada conta como online.</strong> <span className="text-mute">Se o equipamento recusa a conexão, ele está ligado e com internet. Permite monitorar sem deixar nenhum serviço aberto (veja o README).</span></span>

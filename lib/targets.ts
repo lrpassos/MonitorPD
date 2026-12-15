@@ -49,7 +49,26 @@ export async function parseInput(b: Record<string, unknown>): Promise<TargetInpu
     failureLimit: int(b.failureLimit, 1, WINDOW, 'Falhas seguidas'),
     flapLimit: int(b.flapLimit, 2, WINDOW - 1, 'Limite de oscilação'),
     refusedIsUp: b.refusedIsUp !== false,
+    trafficIface: kind === 'mikrotik' ? cleanIface(b.trafficIface) : null,
   };
+}
+
+/** Nome da interface vai dentro do script do MikroTik: só caracteres que não quebram o script. */
+function cleanIface(v: unknown): string | null {
+  const s = String(v ?? '').trim();
+  if (!s) return null;
+  if (s.length > 64 || !/^[\w.\-/@:+()<> ]+$/.test(s)) {
+    throw new HttpError(400, 'Interface WAN: use o nome exato da interface no MikroTik (letras, números, - _ . /), até 64 caracteres.');
+  }
+  return s;
+}
+
+/** Tira do ponto o que não vai para a tela (hash do token e contadores brutos). */
+export function publicTarget(t: Target): Target {
+  const { trafficToken, trafficRx, trafficTx, ...rest } = t as Target & { trafficToken?: string | null; trafficRx?: unknown; trafficTx?: unknown };
+  void trafficRx;
+  void trafficTx;
+  return { ...rest, trafficOn: !!trafficToken };
 }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -66,9 +85,9 @@ export async function getTarget(id: string): Promise<Target> {
 export async function createTarget(i: TargetInput): Promise<Target> {
   const sql = await db();
   const [t] = await sql<Target[]>`insert into np_targets
-    (name, kind, host, method, port, interval_min, latency_limit_ms, failure_limit, flap_limit, refused_is_up)
+    (name, kind, host, method, port, interval_min, latency_limit_ms, failure_limit, flap_limit, refused_is_up, traffic_iface)
     values (${i.name}, ${i.kind}, ${i.host}, ${i.method}, ${i.port}, ${i.intervalMin}, ${i.latencyLimitMs},
-            ${i.failureLimit}, ${i.flapLimit}, ${i.refusedIsUp}) returning *`;
+            ${i.failureLimit}, ${i.flapLimit}, ${i.refusedIsUp}, ${i.trafficIface}) returning *`;
   return t;
 }
 
@@ -100,7 +119,13 @@ export async function updateTarget(old: Target, i: TargetInput) {
   const sql = await db();
   await sql`update np_targets set name = ${i.name}, kind = ${i.kind}, host = ${i.host}, method = ${i.method}, port = ${i.port},
     interval_min = ${i.intervalMin}, latency_limit_ms = ${i.latencyLimitMs}, failure_limit = ${i.failureLimit},
-    flap_limit = ${i.flapLimit}, refused_is_up = ${i.refusedIsUp}, next_check_at = now() where id = ${old.id}`;
+    flap_limit = ${i.flapLimit}, refused_is_up = ${i.refusedIsUp}, next_check_at = now(),
+    traffic_iface = ${i.trafficIface},
+    -- trocou a interface (ou deixou de ser MikroTik): o script antigo lê a interface errada, então precisa gerar outro
+    traffic_rx = case when traffic_iface is not distinct from ${i.trafficIface}::text then traffic_rx end,
+    traffic_tx = case when traffic_iface is not distinct from ${i.trafficIface}::text then traffic_tx end,
+    traffic_token = case when traffic_iface is not distinct from ${i.trafficIface}::text then traffic_token end
+    where id = ${old.id}`;
   const moved = old.host !== i.host || old.method !== i.method || old.port !== i.port || old.refusedIsUp !== i.refusedIsUp;
   if (moved) await setActive(old.id, old.active);
 }
@@ -133,7 +158,7 @@ export async function overview(): Promise<Overview> {
       const list = byTarget.get(t.id) ?? [];
       const m = months.find((x) => x.targetId === t.id);
       return {
-        ...t,
+        ...publicTarget(t),
         readings: list,
         uptimeMonth: m ? ratio(m.monitored, m.offline) : null,
         summary: t.diagnosis ? summarize(t.diagnosis, t, newestFirst(list)) : null,
@@ -164,7 +189,7 @@ export async function detail(id: string): Promise<TargetDetail> {
   ]);
   const current = readings.filter((r) => new Date(r.at) >= new Date(target.baselineAt));
   return {
-    target,
+    target: publicTarget(target),
     readings,
     days,
     incidents: list,
