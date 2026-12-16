@@ -119,7 +119,8 @@ export async function subscribe(who: Who, endpoint: unknown, device: unknown) {
   const sql = await db();
   const name = typeof device === 'string' ? device.slice(0, 60) : '';
   await sql`insert into np_push (endpoint, user_id, device) values (${checkEndpoint(endpoint)}, ${who.id}, ${name})
-    on conflict (endpoint) do update set user_id = excluded.user_id, device = excluded.device, seen_at = now()`;
+    on conflict (endpoint) do update set user_id = excluded.user_id, device = excluded.device,
+      seen_at = case when np_push.user_id is distinct from excluded.user_id then now() else np_push.seen_at end`;
 }
 
 export async function unsubscribe(endpoint: unknown) {

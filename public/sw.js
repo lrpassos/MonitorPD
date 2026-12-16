@@ -89,6 +89,27 @@ self.addEventListener('notificationclick', (e) => {
   );
 });
 
+// O navegador trocou (ou perdeu) a inscrição sozinho: refaz e avisa o servidor, para não parar de receber.
+async function renew(e) {
+  const old = e.oldSubscription;
+  let sub = e.newSubscription;
+  if (!sub) {
+    let key = old && old.options && old.options.applicationServerKey;
+    if (!key) {
+      const res = await fetch('/api/push');
+      if (!res.ok) return;
+      const b64 = (await res.json()).publicKey.replace(/-/g, '+').replace(/_/g, '/');
+      key = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    }
+    sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  }
+  const post = (action, endpoint) =>
+    fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, endpoint }) });
+  if (old && old.endpoint !== sub.endpoint) await post('unsubscribe', old.endpoint).catch(() => undefined);
+  await post('subscribe', sub.endpoint);
+}
+self.addEventListener('pushsubscriptionchange', (e) => e.waitUntil(renew(e).catch(() => undefined)));
+
 // Arrastar a notificação para o lado também desliga o alarme.
 self.addEventListener('notificationclose', (e) => {
   if (e.notification.data && e.notification.data.alarm) e.waitUntil(silence());

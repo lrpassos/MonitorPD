@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { monthKey } from '@/lib/format';
-import { disablePush } from '@/lib/pushClient';
+import { keepPushAlive } from '@/lib/pushClient';
 import { preload } from '@/lib/useApi';
 import { APP_VERSION } from '@/lib/version';
 import { AlarmCenter } from './AlarmCenter';
@@ -28,8 +28,7 @@ const HELP = [
 ];
 
 async function logout() {
-  // Quem sai deixa de receber notificações neste aparelho.
-  await disablePush().catch(() => undefined);
+  // Sair NÃO desliga as notificações: só o botão "Desativar" na tela Alertas faz isso.
   await fetch('/api/login', { method: 'DELETE' }).catch(() => undefined);
   window.location.href = '/login';
 }
@@ -54,6 +53,11 @@ function Layout({ children }: { children: ReactNode }) {
     const timer = setTimeout(() => urls.forEach(preload), 300);
     return () => clearTimeout(timer);
   }, [ready, admin]);
+
+  // Notificações ligadas continuam ligadas: confirma (e refaz, se preciso) ao abrir o app.
+  useEffect(() => {
+    if (ready && process.env.NODE_ENV === 'production') void keepPushAlive().catch(() => undefined);
+  }, [ready]);
 
   if (me?.mustChange) return <NewPassword />;
   return (

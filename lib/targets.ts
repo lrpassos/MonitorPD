@@ -167,12 +167,23 @@ export async function overview(): Promise<Overview> {
   };
 }
 
+/**
+ * Lista de incidentes. Os já encerrados antes da última "limpeza" ficam de fora da lista,
+ * mas continuam no banco: o relatório, o semanal e o "dias sem ocorrência" dependem deles.
+ */
 export async function incidents(targetId: string | null, limit: number): Promise<Incident[]> {
   const sql = await db();
   return sql<Incident[]>`select i.id::int, i.target_id, t.name as target_name, t.host, t.kind, i.status, i.diagnosis, i.started_at, i.ended_at, i.summary
     from np_incidents i join np_targets t on t.id = i.target_id
-    ${targetId ? sql`where i.target_id = ${targetId}` : sql``}
+    where (i.ended_at is null or i.ended_at > coalesce((select at from np_meta where key = 'incidents_cleared'), '-infinity'))
+    ${targetId ? sql`and i.target_id = ${targetId}` : sql``}
     order by i.ended_at is null desc, i.started_at desc limit ${limit}`;
+}
+
+/** Limpa o histórico da tela de Incidentes (os abertos continuam aparecendo). */
+export async function clearIncidents() {
+  const sql = await db();
+  await sql`insert into np_meta (key, at) values ('incidents_cleared', now()) on conflict (key) do update set at = now()`;
 }
 
 export async function detail(id: string): Promise<TargetDetail> {

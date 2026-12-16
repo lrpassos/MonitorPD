@@ -58,10 +58,21 @@ export function TargetList({ targets, onChange }: { targets: OverviewTarget[]; o
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">
-          {group ? KIND_LABEL[group] : 'Pontos monitorados'}{' '}
-          <span className="text-base font-semibold text-mute">({words.length ? `${found.length} de ${inGroup.length}` : inGroup.length})</span>
-        </h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-xl font-bold">
+            {group ? KIND_LABEL[group] : 'Pontos monitorados'}{' '}
+            <span className="text-base font-semibold text-mute">({words.length ? `${found.length} de ${inGroup.length}` : inGroup.length})</span>
+          </h2>
+          {pages > 1 && (
+            <nav aria-label="Páginas (topo)" className="flex items-center gap-1 rounded-full border border-line bg-panel/60 px-1 py-0.5">
+              <button className="grid size-8 place-items-center rounded-full text-sky hover:bg-panel disabled:opacity-30" aria-label="Página anterior"
+                onClick={() => setWanted(page - 1)} disabled={page === 0}><Icon name="back" size={18} /></button>
+              <span className="min-w-12 text-center text-sm font-bold">{page + 1} de {pages}</span>
+              <button className="grid size-8 place-items-center rounded-full text-sky hover:bg-panel disabled:opacity-30" aria-label="Próxima página"
+                onClick={() => setWanted(page + 1)} disabled={page === pages - 1}><Icon name="next" size={18} /></button>
+            </nav>
+          )}
+        </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <label className="w-full sm:w-60">
             <span className="sr-only">Grupo de equipamento</span>
