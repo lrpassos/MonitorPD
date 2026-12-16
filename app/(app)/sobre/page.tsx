@@ -60,10 +60,15 @@ export default function AboutPage() {
       <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Area icon="home" title="Painel" href="/">
           <p>Todos os pontos de relance: quantos estão online, degradados e offline, a disponibilidade do mês e um card por equipamento. Toque no card para ver os detalhes.</p>
+          <p>São 12 cards por página: com mais pontos, use as setas <b className="text-ink">‹ 1 de 2 ›</b> ao lado do título. Depois de 2 dias sem nenhuma queda, um aviso verde comemora os <b className="text-ink">dias sem ocorrência</b>.</p>
         </Area>
         <Area icon="mikrotik" title="Grupos de equipamento" href="/">
-          <p>Na caixa ao lado da busca, escolha <b className="text-ink">MikroTik</b>, <b className="text-ink">Roteador</b> ou <b className="text-ink">Outro</b> para ver só aquele tipo. Cada opção mostra quantos equipamentos tem e avisa se algum está com problema.</p>
+          <p>Na caixa ao lado da busca, escolha <b className="text-ink">MikroTik</b>, <b className="text-ink">Roteador</b>, <b className="text-ink">Roteador/Câmera</b>, <b className="text-ink">ONT/Câmera</b> ou <b className="text-ink">Outro</b> para ver só aquele tipo. Cada opção mostra quantos equipamentos tem e avisa se algum está com problema.</p>
           <p>Se um equipamento de outro grupo cair, uma faixa vermelha avisa no topo da lista.</p>
+        </Area>
+        <Area icon="traffic" title="Tráfego" href="/trafego">
+          <p>Download e upload da internet de cada MikroTik: o valor de agora e a última hora em cada card. Toque no card para o gráfico de 6 h, 24 h, 7 dias ou 15 dias, com pico e média.</p>
+          <p>O próprio MikroTik envia os números a cada 5 minutos, por um script gerado no app, sem abrir portas.</p>
         </Area>
         <Area icon="ping" title="Equipamento e Ping">
           <p>Latência agora, média e variação de 24 h, gráfico do dia, os últimos 30 dias e os incidentes. Quando há problema, mostra as causas prováveis e o que conferir.</p>
@@ -71,18 +76,21 @@ export default function AboutPage() {
         </Area>
         <Area icon="alert" title="Incidentes" href="/incidentes">
           <p>Todo problema registrado, com início, fim e duração. Filtre por em aberto, sem resposta, latência alta ou oscilação.</p>
+          <p>O administrador pode <b className="text-ink">limpar o histórico</b> da lista; os relatórios continuam com todos os dados.</p>
         </Area>
         <Area icon="report" title="Relatório" href="/relatorio">
-          <p>Disponibilidade do mês por ponto, tempo fora do ar com cada queda (caiu, voltou, durou), exportação em CSV e impressão em PDF.</p>
+          <p>Disponibilidade do mês por ponto (até 18 meses para trás), tempo fora do ar com cada queda (caiu, voltou, durou), exportação em CSV e impressão em PDF.</p>
+          <p>Toda segunda às 07:59 chega no Telegram o <b className="text-ink">resumo da semana</b>, com o relatório completo anexo.</p>
         </Area>
         <Area icon="bell" title="Alertas" href="/alertas">
-          <p>Ative as notificações neste aparelho para ser avisado mesmo com o app fechado, escolha o som do alarme e veja o histórico de avisos.</p>
+          <p>Ative as notificações neste aparelho para ser avisado mesmo com o app fechado. Elas ficam ligadas, mesmo se você sair da conta, até tocar em <b className="text-ink">Desativar notificações</b>.</p>
+          <p>Escolha também o som do alarme e veja o histórico de avisos.</p>
         </Area>
         <Area icon="book" title="Manual" href="/manual">
           <p>O passo a passo de cada tela, com prints reais do computador e do celular, e as dúvidas mais comuns. Fica no fim do menu lateral, ou no ícone de livro no topo, no celular.</p>
         </Area>
         <Area icon="users" title="Sua conta" href={me?.admin ? '/admin' : undefined}>
-          <p>O cadastro é feito com e-mail e senha e precisa ser <b className="text-ink">aprovado pelo administrador</b>. Usuários acompanham tudo; cadastrar, editar, pausar e programar manutenção é com o administrador.</p>
+          <p>O cadastro é feito com e-mail e senha e precisa ser <b className="text-ink">aprovado pelo administrador</b>. Usuários acompanham tudo; cadastrar (um ponto ou vários de uma vez), editar, pausar e programar manutenção é com o administrador.</p>
           <p>Esqueceu a senha? Peça ao administrador uma senha provisória.</p>
         </Area>
       </div>
