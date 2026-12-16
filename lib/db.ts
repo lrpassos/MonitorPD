@@ -24,7 +24,7 @@ function connect(): Sql {
 }
 
 /** Aumente quando mudar lib/schema.ts ou precisar ajustar dados uma única vez. */
-const SCHEMA_VERSION = 8; // 8: refaz a 7 (colunas de tráfego), que foi marcada sem rodar num deploy parcial
+const SCHEMA_VERSION = 9; // 9: tipos Roteador/Câmera e ONT/Câmera | 8: refaz a 7 (colunas de tráfego), que foi marcada sem rodar num deploy parcial
 
 async function currentVersion(sql: Sql): Promise<number> {
   const [t] = await sql`select exists (select 1 from information_schema.columns

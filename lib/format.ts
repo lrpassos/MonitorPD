@@ -1,6 +1,12 @@
 import type { AlertEvent, DiagnosisType, Kind, Method, Status } from './types';
 
-export const KIND_LABEL: Record<Kind, string> = { mikrotik: 'MikroTik', roteador: 'Roteador', outro: 'Outro' };
+export const KIND_LABEL: Record<Kind, string> = {
+  mikrotik: 'MikroTik',
+  roteador: 'Roteador',
+  roteador_camera: 'Roteador/Câmera',
+  ont_camera: 'ONT/Câmera',
+  outro: 'Outro',
+};
 export const METHOD_LABEL: Record<Method, string> = { tcp: 'TCP', http: 'HTTP', https: 'HTTPS', icmp: 'Ping' };
 export const STATUS_LABEL: Record<Status, string> = { unknown: 'Aguardando', online: 'Online', degraded: 'Degradado', offline: 'Offline' };
 export const EVENT_LABEL: Record<AlertEvent, string> = { queda: 'Queda', degradacao: 'Degradação', recuperacao: 'Recuperação', teste: 'Teste', semanal: 'Relatório semanal' };

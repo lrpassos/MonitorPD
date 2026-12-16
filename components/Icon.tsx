@@ -32,6 +32,10 @@ const PATHS: Record<string, string> = {
   mikrotik: 'M3 13h18v6H3zM7 16h.1M11 16h.1M6 13V6M18 13V6M9 8a4 4 0 016 0',
   roteador: 'M3 13h18v6H3zM7 16h.1M11 16h.1M17 13V5M13.500 13V8',
   outro: 'M4 4h16v7H4zM4 13h16v7H4zM8 7.500h.1M8 16.500h.1',
+  // roteador com antena + câmera pequena em cima
+  roteador_camera: 'M3 15h18v5H3zM7 17.500h.1M11 17.500h.1M17 15v-3M4 5h9v6H4zM13 7l4-2v6l-4-2',
+  // ONT (caixa com luzes) + câmera pequena em cima
+  ont_camera: 'M4 15h16v5H4zM7.500 17.500h.1M10.500 17.500h.1M13.500 17.500h.1M4 5h9v6H4zM13 7l4-2v6l-4-2',
 };
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {

@@ -4,7 +4,7 @@ export const SCHEMA = `
 create table if not exists np_targets (
   id uuid primary key default gen_random_uuid(),
   name text not null,
-  kind text not null check (kind in ('mikrotik','roteador','outro')),
+  kind text not null check (kind in ('mikrotik','roteador','roteador_camera','ont_camera','outro')),
   host text not null,
   method text not null check (method in ('tcp','http','https','icmp')),
   port integer check (port between 1 and 65535),
@@ -81,6 +81,18 @@ alter table np_targets add column if not exists alarm_at timestamptz;
 alter table np_targets add column if not exists maint_until timestamptz;
 alter table np_daily add column if not exists maint_s double precision not null default 0;
 alter table np_alerts add column if not exists push integer;
+
+-- v9: tipos Roteador/Câmera e ONT/Câmera (bancos antigos tinham só mikrotik, roteador e outro)
+do $$
+declare c text;
+begin
+  for c in select conname from pg_constraint
+    where conrelid = 'np_targets'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%kind%'
+  loop
+    execute format('alter table np_targets drop constraint %I', c);
+  end loop;
+end $$;
+alter table np_targets add constraint np_targets_kind_check check (kind in ('mikrotik','roteador','roteador_camera','ont_camera','outro'));
 
 create table if not exists np_users (
   id uuid primary key default gen_random_uuid(),

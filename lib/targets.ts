@@ -6,7 +6,7 @@ import { cleanHost, HostError, resolvePublic } from './ip';
 import { channels } from './notify';
 import type { DayStat, Incident, Kind, Method, Overview, OverviewTarget, Reading, Target, TargetDetail, TargetInput } from './types';
 
-const KINDS: Kind[] = ['mikrotik', 'roteador', 'outro'];
+const KINDS: Kind[] = ['mikrotik', 'roteador', 'roteador_camera', 'ont_camera', 'outro'];
 const METHODS: Method[] = ['tcp', 'http', 'https', 'icmp'];
 const INTERVALS = [1, 2, 5, 10, 15, 30, 60];
 

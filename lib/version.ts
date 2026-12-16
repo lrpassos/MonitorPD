@@ -1,7 +1,9 @@
 // Versão exibida no app. Cada atualização soma 0.01 e ganha uma linha no topo de CHANGELOG.
-export const APP_VERSION = '1.20';
+export const APP_VERSION = '1.22';
 
 export const CHANGELOG: { v: string; what: string }[] = [
+  { v: '1.22', what: 'Novos tipos de equipamento: Roteador/Câmera e ONT/Câmera, no cadastro e no filtro de grupo do Painel' },
+  { v: '1.21', what: 'Cadastro em lote: em "Novo ponto", a opção "Vários de uma vez" cadastra até 50 pontos colando uma lista (nome e IP, só o IP ou uma faixa como 45.226.10.1-20), com prévia linha a linha' },
   { v: '1.20', what: 'Botão "Limpar histórico" em Incidentes (ADM, sem mexer nos relatórios), notificações ficam ligadas até tocar em "Desativar notificações" (sair da conta não desliga mais) e páginas "1 de 2" com setas no topo do Painel. Novos prazos de guarda: leituras e tráfego 15 dias, alertas 6 meses, incidentes e resumo por dia 18 meses (relatório com os últimos 18 meses)' },
   { v: '1.19', what: 'Tráfego com envio do MikroTik a cada 5 minutos: script novo já sai com 5 min e o "agora" e o aviso de falta de envio acompanham esse tempo' },
   { v: '1.18', what: 'Cards da tela Tráfego menores e gráficos de tráfego com linha simples e contínua, sem cortes entre envios' },

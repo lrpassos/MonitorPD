@@ -39,7 +39,7 @@ export default function AboutPage() {
       <section className="card mb-5 border-brand/50! p-6">
         <h2 className="flex items-center gap-2 text-xl font-bold"><span className="text-sky"><Icon name="gauge" size={22} /></span> Por que o MonitorPD existe</h2>
         <p className="mt-2">
-          O MonitorPD acompanha os <b>endereços externos</b> dos equipamentos dos clientes (MikroTik, roteadores e outros) <b>pela internet</b>, do mesmo
+          O MonitorPD acompanha os <b>endereços externos</b> dos equipamentos dos clientes (MikroTik, roteadores, ONTs, câmeras e outros) <b>pela internet</b>, do mesmo
           jeito que alguém de fora enxerga. Assim a equipe descobre uma queda ou lentidão <b>antes do cliente ligar</b>, sabe o que conferir primeiro e
           tem os números do mês para mostrar a disponibilidade de cada link.
         </p>
