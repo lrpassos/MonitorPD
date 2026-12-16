@@ -6,7 +6,7 @@ import { requireAdmin, requireUser } from '@/lib/users';
 export const dynamic = 'force-dynamic';
 type Ctx = { params: Promise<{ id: string }> };
 
-/** Pontos do gráfico de download/upload: ?range=6h|24h|7d|30d */
+/** Pontos do gráfico de download/upload: ?range=6h|24h|7d|15d */
 export const GET = (req: Request, { params }: Ctx) =>
   handle(async () => {
     await requireUser();

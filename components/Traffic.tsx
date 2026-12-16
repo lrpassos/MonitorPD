@@ -14,7 +14,7 @@ const UP = 'var(--color-ok)';
 /** O MikroTik envia a cada 5 minutos (ou 1, nos scripts antigos): até 11 min o dado ainda é "de agora". */
 export const FRESH_MS = 11 * 60_000;
 
-const RANGES: [TrafficRange, string][] = [['6h', '6 h'], ['24h', '24 h'], ['7d', '7 dias'], ['30d', '30 dias']];
+const RANGES: [TrafficRange, string][] = [['6h', '6 h'], ['24h', '24 h'], ['7d', '7 dias'], ['15d', '15 dias']];
 
 /** bits por segundo em texto: 850 kbps, 12,4 Mbps, 1,2 Gbps */
 export function rate(bps: number | null | undefined): string {

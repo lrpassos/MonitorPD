@@ -92,7 +92,7 @@ cron-job.org (1 min) -> /api/cron/check -> probe (TCP, HTTP, HTTPS ou worker de 
 - **Manutenção:** o ponto é verificado em silêncio por 30 min, 1 h, 2 h, 4 h ou até ser encerrado. Não gera alarme nem conta como queda, e aparece separado no relatório.
 - Se a internet do próprio MonitorPD falhar, a leitura é descartada em vez de acusar queda geral.
 - **Disponibilidade** = tempo com resposta ÷ tempo medido. Períodos sem verificação não contam e aparecem na coluna Cobertura.
-- As leituras detalhadas ficam 45 dias. O resumo diário e os incidentes ficam guardados, e o relatório usa esses dois.
+- Quanto tempo cada dado fica guardado: leituras detalhadas 15 dias (RETENTION_DAYS), gráfico de tráfego 15 dias, alertas 6 meses, incidentes e resumo diário 18 meses. O relatório usa o resumo diário e os incidentes, por isso dá para ver os últimos 18 meses.
 
 ## Limitações da checagem externa na Vercel
 - **Não existe ping ICMP** nas funções da Vercel. Use TCP ou HTTP, ou rode `worker/probe.mjs` em uma VPS e informe `PROBE_URL` e `PROBE_TOKEN`.

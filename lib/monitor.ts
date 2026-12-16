@@ -204,11 +204,16 @@ export async function runOne(target: Target): Promise<{ result?: ProbeResult; pr
   return { result, problem };
 }
 
-/** Limpeza diária das leituras detalhadas. O resumo por dia e os incidentes ficam. */
+/**
+ * Limpeza diária. Prazos: leituras detalhadas 15 dias (RETENTION_DAYS), tráfego 15 dias,
+ * alertas 6 meses, incidentes e resumo por dia 18 meses. Incidente em aberto nunca é apagado.
+ */
 export async function cleanup() {
   const sql = await db();
-  const days = Math.max(2, Number(process.env.RETENTION_DAYS) || 45);
+  const days = Math.max(2, Number(process.env.RETENTION_DAYS) || 15);
   const readings = await sql`delete from np_readings where at < now() - ${days}::int * interval '1 day'`;
-  await sql`delete from np_alerts where at < now() - interval '1 year'`;
-  return { removed: readings.count, traffic: await cleanupTraffic() };
+  await sql`delete from np_alerts where at < now() - interval '6 months'`;
+  const incidents = await sql`delete from np_incidents where ended_at is not null and ended_at < now() - interval '18 months'`;
+  const daily = await sql`delete from np_daily where day < (now() at time zone ${TZ})::date - interval '18 months'`;
+  return { removed: readings.count, incidents: incidents.count, daily: daily.count, traffic: await cleanupTraffic() };
 }

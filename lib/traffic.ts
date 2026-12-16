@@ -77,14 +77,14 @@ const RANGES: Record<TrafficRange, { hours: number; step: number }> = {
   '6h': { hours: 6, step: 60 },
   '24h': { hours: 24, step: 60 },
   '7d': { hours: 24 * 7, step: 600 },
-  '30d': { hours: 24 * 30, step: 3600 },
+  '15d': { hours: 24 * 15, step: 3600 },
 };
 
 export function parseRange(v: string | null): TrafficRange {
   return v && v in RANGES ? (v as TrafficRange) : '24h';
 }
 
-/** Pontos do gráfico. Em 7 e 30 dias, cada ponto é a média de 10 minutos ou de 1 hora. */
+/** Pontos do gráfico. Em 7 e 15 dias, cada ponto é a média de 10 minutos ou de 1 hora. */
 export async function trafficOf(t: Target, range: TrafficRange): Promise<TrafficData> {
   const { hours, step } = RANGES[range];
   const sql = await db();
@@ -127,9 +127,9 @@ export async function trafficCards(): Promise<TrafficCard[]> {
   }));
 }
 
-/** Limpeza diária: guarda 30 dias de tráfego. */
+/** Limpeza diária: guarda 15 dias de tráfego (16, para o gráfico de 15 dias sair inteiro). */
 export async function cleanupTraffic() {
   const sql = await db();
-  const r = await sql`delete from np_traffic where at < now() - interval '31 days'`;
+  const r = await sql`delete from np_traffic where at < now() - interval '16 days'`;
   return r.count;
 }

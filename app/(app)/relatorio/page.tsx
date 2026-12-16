@@ -72,7 +72,7 @@ function OutageList({ rows }: { rows: ReportRow[] }) {
 }
 
 export default function ReportPage() {
-  const months = useMemo(() => lastMonths(13), []);
+  const months = useMemo(() => lastMonths(18), []);
   const [month, setMonth] = useState(months[0]);
   const { data: r, error, refresh } = useApi<Report>(`/api/report?month=${month}`);
 
