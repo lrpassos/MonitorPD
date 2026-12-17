@@ -1,7 +1,7 @@
 import { HttpError } from './api';
-import { db } from './db';
-import { dayLabel, SERVICE_STATUS_LABEL } from './format';
-import type { Service, ServiceReport, ServiceStatus } from './types';
+import { db, TZ } from './db';
+import { dayLabel, KIND_LABEL, SERVICE_STATUS_LABEL } from './format';
+import type { Service, ServiceReport, ServiceStatus, Target } from './types';
 
 const SERVICE_STATUS = Object.keys(SERVICE_STATUS_LABEL) as ServiceStatus[];
 
@@ -46,6 +46,14 @@ export async function createService(b: Record<string, unknown>) {
   const [row] = await sql<{ id: number }[]>`insert into np_services (day, place, description, status, value)
     values (${s.day}, ${s.place}, ${s.description}, ${s.status}, ${s.value}) returning id`;
   return { id: Number(row.id) };
+}
+
+/** Ponto entrou em manutenção: abre um atendimento com a data de hoje (fuso do app), valor zero e situação "em aberto". */
+export async function createMaintenanceService(t: Target) {
+  const sql = await db();
+  const description = `Equipamento ${t.name} (${KIND_LABEL[t.kind]}) em manutenção.`;
+  await sql`insert into np_services (day, place, description, status, value)
+    values ((now() at time zone ${TZ})::date, ${t.name}, ${description}, 'aberto', 0)`;
 }
 
 export async function updateService(id: string, b: Record<string, unknown>) {

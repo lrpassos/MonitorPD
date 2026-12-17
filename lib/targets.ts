@@ -1,9 +1,10 @@
 import { HttpError } from './api';
 import { db, TZ } from './db';
 import { explain, metricsOf, summarize, WINDOW } from './diagnosis';
-import { OPEN_YEAR } from './format';
+import { inMaintenance, OPEN_YEAR } from './format';
 import { cleanHost, HostError, resolvePublic } from './ip';
 import { channels } from './notify';
+import { createMaintenanceService } from './services';
 import type { DayStat, Incident, Kind, Method, Overview, OverviewTarget, Reading, Target, TargetDetail, TargetInput } from './types';
 
 const KINDS: Kind[] = ['mikrotik', 'roteador', 'roteador_camera', 'ont_camera', 'outro'];
@@ -113,6 +114,8 @@ export async function setMaintenance(t: Target, minutes: unknown) {
   await setActive(t.id, true);
   const sql = await db();
   await sql`update np_targets set maint_until = ${until} where id = ${t.id}`;
+  // Só ao entrar em manutenção (mudar o prazo de uma que já está ativa não cria outro).
+  if (until && !inMaintenance(t)) await createMaintenanceService(t);
 }
 
 export async function updateTarget(old: Target, i: TargetInput) {

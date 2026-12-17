@@ -40,7 +40,7 @@ export function MaintenanceDialog({ target, onClose, onSaved }: { target: Target
       <h2 id="maint-title" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight"><span className="text-sky"><Icon name="wrench" size={24} /></span> Manutenção: {target.name}</h2>
       <p className="mt-2 text-sm text-mute">
         {on ? `${maintenanceText(target)} Para mudar o prazo, escolha outro tempo.`
-          : 'O ponto continua sendo verificado em silêncio: sem alarme e sem contar como queda no relatório. Quando o tempo acabar, volta ao normal sozinho.'}
+          : 'O ponto continua sendo verificado em silêncio: sem alarme e sem contar como queda no relatório. Quando o tempo acabar, volta ao normal sozinho. Um atendimento "Em aberto" é criado em ADM > Atendimentos.'}
       </p>
       <div className="mt-5 grid grid-cols-2 gap-2">
         {OPTIONS.map(([m, label]) => <button key={m} className={`btn ${m === 0 ? 'col-span-2' : ''}`} disabled={busy} onClick={() => void save(m)}>{label}</button>)}
