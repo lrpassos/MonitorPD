@@ -153,10 +153,14 @@ export interface AlertsInfo {
   rows: AlertRow[];
 }
 
+/** viewer: só vê | descricao: edita a descrição dos atendimentos | admin: acesso ADM total */
+export type Role = 'viewer' | 'descricao' | 'admin';
+
 export interface Person {
   id: string;
   name: string;
   email: string;
+  role: Role;
   status: 'pending' | 'active' | 'disabled';
   mustChange: boolean;
   createdAt: string;
@@ -164,7 +168,11 @@ export interface Person {
 }
 
 export interface Me {
+  /** pode administrar (dono ou conta com acesso ADM total) */
   admin: boolean;
+  /** é o dono (entrou com a APP_PASSWORD): só ele muda permissões */
+  owner: boolean;
+  role: Role;
   name: string;
   mustChange: boolean;
   /** pontos com problema e alarme disparado */

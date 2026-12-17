@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { useMe } from '@/components/Me';
 import { NetScene } from '@/components/NetScene';
@@ -11,6 +11,7 @@ import { ago, inMaintenance, percent } from '@/lib/format';
 import type { Overview, OverviewTarget } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 
+const NAME_KEY = 'np-name';
 const ORDER = { offline: 0, degraded: 1, unknown: 2, online: 3 };
 const rank = (t: OverviewTarget) => (t.active ? ORDER[t.status] : 4);
 
@@ -47,9 +48,20 @@ function Kpi({ label, value, tone, icon }: { label: string; value: string | numb
 }
 
 export default function HomePage() {
-  const { data, error, refresh } = useApi<Overview>('/api/overview', 30_000);
+  // Abre na hora com a última cópia do aparelho e atualiza em seguida.
+  const { data, error, refresh, storedAt } = useApi<Overview>('/api/overview', 30_000, false, true);
   const { me } = useMe();
   const [creating, setCreating] = useState(false);
+  // Nome da saudação também guardado, para não piscar "Bom dia!" antes de "Bom dia, Fulano!".
+  const [savedName, setSavedName] = useState<string>();
+  useEffect(() => {
+    try {
+      if (me?.name) localStorage.setItem(NAME_KEY, me.name);
+      else setSavedName(localStorage.getItem(NAME_KEY) ?? undefined);
+    } catch {
+      // ignora
+    }
+  }, [me?.name]);
 
   if (!data) return error ? <ErrorBox message={error} onRetry={refresh} /> : <Loading />;
 
@@ -64,12 +76,19 @@ export default function HomePage() {
         <NetScene className="absolute inset-0 h-full w-full" />
         <div className="relative flex min-h-44 flex-wrap items-end justify-between gap-4 bg-linear-to-r from-bg/85 via-bg/40 to-transparent p-5 sm:p-7">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{greeting(me?.name)}</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{greeting(me?.name ?? savedName)}</h1>
             <p className="mt-1 text-lg text-ink">{headline(data)}</p>
-            <p className="mt-2 flex items-center gap-2 text-sm text-mute">
-              <span className={`size-2 rounded-full ${stopped ? 'bg-warn' : 'live bg-ok'}`} />
-              Última rodada automática: {ago(data.lastCronAt)}
-            </p>
+            {storedAt ? (
+              <p role="status" className="mt-2 flex items-center gap-2 text-sm text-sky">
+                {error ? <Icon name="alert" size={15} /> : <span className="spin"><Icon name="refresh" size={15} /></span>}
+                {error ? `Sem conexão: mostrando os dados de ${ago(new Date(storedAt).toISOString())}` : `Atualizando… (dados de ${ago(new Date(storedAt).toISOString())})`}
+              </p>
+            ) : (
+              <p className="mt-2 flex items-center gap-2 text-sm text-mute">
+                <span className={`size-2 rounded-full ${stopped ? 'bg-warn' : 'live bg-ok'}`} />
+                Última rodada automática: {ago(data.lastCronAt)}
+              </p>
+            )}
           </div>
           {me?.admin && <button className="btn btn-primary" onClick={() => setCreating(true)}><Icon name="plus" size={18} /> Novo ponto</button>}
         </div>

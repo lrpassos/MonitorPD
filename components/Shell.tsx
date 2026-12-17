@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { monthKey } from '@/lib/format';
 import { keepPushAlive } from '@/lib/pushClient';
-import { preload } from '@/lib/useApi';
+import { clearStored, preload } from '@/lib/useApi';
 import { APP_VERSION } from '@/lib/version';
 import { AlarmCenter } from './AlarmCenter';
 import { Icon } from './Icon';
@@ -30,6 +30,7 @@ const HELP = [
 async function logout() {
   // Sair NÃO desliga as notificações: só o botão "Desativar" na tela Alertas faz isso.
   await fetch('/api/login', { method: 'DELETE' }).catch(() => undefined);
+  clearStored(); // os dados guardados no aparelho saem junto com a conta
   window.location.href = '/login';
 }
 
@@ -40,7 +41,9 @@ function Badge({ n }: { n: number }) {
 function Layout({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { me } = useMe();
-  const nav = me?.admin ? [...NAV, ['/admin', 'ADM', 'users']] : NAV;
+  // ADM completo para quem administra; quem só edita descrição vê apenas os Atendimentos.
+  const nav = me?.admin ? [...NAV, ['/admin', 'ADM', 'users']]
+    : me?.role === 'descricao' ? [...NAV, ['/admin/atendimentos', 'Atendimentos', 'wrench']] : NAV;
   const active = (href: string) => (href === '/' ? path === '/' || path.startsWith('/pontos') : path.startsWith(href));
   const badge = (href: string) => href === '/admin' && <Badge n={me?.pending.length ?? 0} />;
 

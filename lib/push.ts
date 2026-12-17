@@ -83,7 +83,7 @@ export async function pushTo(who: 'all' | 'admin'): Promise<number> {
   try {
     const sql = await db();
     const subs = await sql<{ endpoint: string }[]>`select p.endpoint from np_push p left join np_users u on u.id = p.user_id
-      where p.user_id is null ${who === 'all' ? sql`or u.status = 'active'` : sql``}`;
+      where p.user_id is null ${who === 'all' ? sql`or u.status = 'active'` : sql`or (u.status = 'active' and u.role = 'admin')`}`;
     return await ring(subs.map((s) => s.endpoint));
   } catch (e) {
     console.error('[push]', e);
@@ -184,7 +184,8 @@ export async function inbox(who: Who, endpoint: unknown): Promise<PushItem[]> {
     if (a.at > seen) seen = a.at;
   }
 
-  if (who.admin) {
+  // dono ou conta com acesso ADM total (o tipo Who fica em users.ts; sem importar a função, para não criar ciclo)
+  if (who.admin || who.user.role === 'admin') {
     const people = await sql<{ name: string; createdAt: Date }[]>`select name, created_at from np_users
       where status = 'pending' and created_at > ${me.seenAt} order by created_at`;
     if (people.length) {

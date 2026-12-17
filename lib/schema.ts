@@ -149,6 +149,9 @@ create table if not exists np_services (
 );
 create index if not exists np_services_day on np_services (day desc);
 
+-- v11: permissão de cada conta: viewer (só vê), descricao (edita a descrição dos atendimentos) ou admin (acesso ADM total)
+alter table np_users add column if not exists role text not null default 'viewer';
+
 alter table np_services enable row level security;
 alter table np_traffic enable row level security;
 alter table np_users enable row level security;

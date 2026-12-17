@@ -5,8 +5,8 @@ import { AdminTabs } from '@/components/AdminTabs';
 import { Icon } from '@/components/Icon';
 import { useMe } from '@/components/Me';
 import { ErrorBox, Loading } from '@/components/ui';
-import { dateTime } from '@/lib/format';
-import type { Person } from '@/lib/types';
+import { dateTime, ROLE_LABEL } from '@/lib/format';
+import type { Person, Role } from '@/lib/types';
 import { send, useApi } from '@/lib/useApi';
 
 const CONFIRM: Record<string, (n: string) => string> = {
@@ -24,6 +24,9 @@ function Row({ p, children }: { p: Person; children: ReactNode }) {
         {p.status === 'disabled' && <span className="ml-2 text-sm font-bold text-warn">Desativado</span>}
         {p.mustChange && <span className="ml-2 text-sm text-mute">Senha provisória</span>}
         <div className="text-sm break-all text-mute">{p.email}</div>
+        {p.status !== 'pending' && (
+          <div className={`text-sm font-semibold ${p.role === 'admin' ? 'text-sky' : p.role === 'descricao' ? 'text-warn' : 'text-mute'}`}>{ROLE_LABEL[p.role]}</div>
+        )}
         <div className="text-xs text-mute">Cadastro {dateTime(p.createdAt)}{p.status !== 'pending' && `, último acesso ${p.lastLogin ? dateTime(p.lastLogin) : 'nunca'}`}</div>
       </div>
       <div className="flex flex-wrap gap-2">{children}</div>
@@ -48,12 +51,13 @@ export default function AdminPage() {
 
   if (!data) return error ? <ErrorBox message={error} onRetry={refresh} /> : <Loading />;
 
-  async function act(p: Person, action: string) {
+  async function act(p: Person, action: string, role?: Role) {
     if (CONFIRM[action] && !window.confirm(CONFIRM[action](p.name))) return;
+    if (role === 'admin' && !window.confirm(`Dar acesso ADM total para ${p.name}?\n\nA pessoa poderá cadastrar, editar e excluir pontos, aprovar contas e cuidar dos atendimentos. Você pode retirar quando quiser.`)) return;
     setBusy(true);
     setMsg('');
     try {
-      const { password } = await send<{ password?: string }>('POST', '/api/admin', { id: p.id, action });
+      const { password } = await send<{ password?: string }>('POST', '/api/admin', { id: p.id, action, role });
       if (password) setTemp({ name: p.name, password });
     } catch (e) {
       setMsg((e as Error).message);
@@ -73,7 +77,10 @@ export default function AdminPage() {
     <>
       <h1 className="mb-4 text-3xl font-extrabold tracking-tight">ADM</h1>
       <AdminTabs />
-      <p className="mb-5 text-mute">Quem você aprovar vê o painel, os incidentes e os relatórios e recebe alertas, mas não cadastra nem altera pontos.</p>
+      <p className="mb-5 text-mute">
+        Quem você aprovar vê o painel, os incidentes e os relatórios e recebe alertas. Em "Permissão" dá para liberar a edição da descrição dos atendimentos
+        ou o acesso ADM total, e retirar quando quiser.{!me?.owner && ' Permissões e contas com acesso ADM total só o dono do app altera.'}
+      </p>
       {error && <ErrorBox message={error} onRetry={refresh} />}
       {msg && <p role="alert" className="card mb-4 border-warn/50! p-3">{msg}</p>}
       {temp && (
@@ -101,9 +108,17 @@ export default function AdminPage() {
         <ul className="space-y-3">
           {others.map((p) => (
             <Row key={p.id} p={p}>
-              {p.status === 'active' ? button(p, 'disable', 'Desativar', 'pause') : button(p, 'approve', 'Reativar', 'check', 'btn-primary')}
-              {button(p, 'reset', 'Nova senha', 'key')}
-              {button(p, 'delete', 'Excluir', 'trash', 'btn-danger')}
+              {me?.owner && (
+                <select className="field w-auto! text-sm!" aria-label={`Permissão de ${p.name}`} disabled={busy} value={p.role}
+                  onChange={(e) => void act(p, 'role', e.target.value as Role)}>
+                  {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+                </select>
+              )}
+              {(me?.owner || p.role !== 'admin') && <>
+                {p.status === 'active' ? button(p, 'disable', 'Desativar', 'pause') : button(p, 'approve', 'Reativar', 'check', 'btn-primary')}
+                {button(p, 'reset', 'Nova senha', 'key')}
+                {button(p, 'delete', 'Excluir', 'trash', 'btn-danger')}
+              </>}
             </Row>
           ))}
         </ul>

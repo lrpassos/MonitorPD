@@ -24,14 +24,18 @@ function connect(): Sql {
 }
 
 /** Aumente quando mudar lib/schema.ts ou precisar ajustar dados uma única vez. */
-const SCHEMA_VERSION = 10; // 10: tabela de atendimentos | 9: tipos Roteador/Câmera e ONT/Câmera | 8: refaz a 7 (colunas de tráfego), que foi marcada sem rodar num deploy parcial
+const SCHEMA_VERSION = 11; // 11: permissão das contas (np_users.role) | 10: tabela de atendimentos | 9: tipos Roteador/Câmera e ONT/Câmera | 8: refaz a 7 (colunas de tráfego), que foi marcada sem rodar num deploy parcial
 
+/** Uma consulta só (o banco fica longe). Banco novo, sem np_meta ou sem a coluna value, dá erro e conta como versão 0. */
 async function currentVersion(sql: Sql): Promise<number> {
-  const [t] = await sql`select exists (select 1 from information_schema.columns
-    where table_schema = 'public' and table_name = 'np_meta' and column_name = 'value') as ok`;
-  if (!t.ok) return 0;
-  const [row] = await sql`select value from np_meta where key = 'schema'`;
-  return Number(row?.value) || 0;
+  try {
+    const [row] = await sql`select value from np_meta where key = 'schema'`;
+    return Number(row?.value) || 0;
+  } catch (e) {
+    // 42P01 = tabela não existe, 42703 = coluna não existe
+    if (['42P01', '42703'].includes((e as { code?: string }).code ?? '')) return 0;
+    throw e;
+  }
 }
 
 /** Cria ou atualiza as tabelas sozinho, no primeiro acesso depois de cada versão. */

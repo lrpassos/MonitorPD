@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AdminTabs } from '@/components/AdminTabs';
 import { Icon } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
+import { useMe } from '@/components/Me';
 import { SERVICE_TONE, ServiceForm } from '@/components/ServiceForm';
 import { ErrorBox, Loading } from '@/components/ui';
 import { dateTime, dayKey, dayLabel, money, SERVICE_STATUS_LABEL } from '@/lib/format';
@@ -71,6 +72,9 @@ export default function ServicesPage() {
   const [msg, setMsg] = useState('');
   const query = `from=${from}&to=${to}${status ? `&status=${status}` : ''}`;
   const { data: r, error, refresh } = useApi<ServiceReport>(`/api/services?${query}`);
+  // Acesso ADM: tudo. Permissão "descrição": só edita o texto.
+  const { me } = useMe();
+  const full = !!me?.admin;
 
   function choose(k: string) {
     setKind(k);
@@ -90,19 +94,19 @@ export default function ServicesPage() {
 
   const actions = (s: Service) => (
     <div className="flex gap-1 print:hidden">
-      <button className="grid size-9 place-items-center rounded-full text-mute hover:bg-panel-2 hover:text-ink" aria-label="Editar" onClick={() => setForm({ service: s })}><Icon name="edit" size={17} /></button>
-      <button className="grid size-9 place-items-center rounded-full text-mute hover:bg-panel-2 hover:text-bad" aria-label="Excluir" onClick={() => void remove(s)}><Icon name="trash" size={17} /></button>
+      <button className="grid size-9 place-items-center rounded-full text-mute hover:bg-panel-2 hover:text-ink" aria-label={full ? 'Editar' : 'Editar descrição'} onClick={() => setForm({ service: s })}><Icon name="edit" size={17} /></button>
+      {full && <button className="grid size-9 place-items-center rounded-full text-mute hover:bg-panel-2 hover:text-bad" aria-label="Excluir" onClick={() => void remove(s)}><Icon name="trash" size={17} /></button>}
     </div>
   );
 
   return (
     <>
       <div className="print:hidden">
-        <h1 className="mb-4 text-3xl font-extrabold tracking-tight">ADM</h1>
+        <h1 className="mb-4 text-3xl font-extrabold tracking-tight">{full ? 'ADM' : 'Atendimentos'}</h1>
         <AdminTabs />
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-mute">Registre cada atendimento e acompanhe quantidade e valores por período.</p>
-          <button className="btn btn-primary" onClick={() => setForm({})}><Icon name="plus" size={17} /> Novo atendimento</button>
+          <p className="text-mute">{full ? 'Registre cada atendimento e acompanhe quantidade e valores por período.' : 'Você pode editar a descrição dos atendimentos. Os outros dados são alterados pelo administrador.'}</p>
+          {full && <button className="btn btn-primary" onClick={() => setForm({})}><Icon name="plus" size={17} /> Novo atendimento</button>}
         </div>
 
         <div className="card mb-4 flex flex-wrap items-end gap-3 p-4">
@@ -150,7 +154,7 @@ export default function ServicesPage() {
           <Summary r={r} />
 
           {!r.items.length ? (
-            <p className="card p-6 text-mute">Nenhum atendimento neste período. Use "Novo atendimento" para registrar o primeiro.</p>
+            <p className="card p-6 text-mute">Nenhum atendimento neste período.{full && ' Use "Novo atendimento" para registrar o primeiro.'}</p>
           ) : (
             <>
               {/* computador e impressão: tabela */}
@@ -207,7 +211,7 @@ export default function ServicesPage() {
       )}
 
       {form && (
-        <ServiceForm service={form.service} places={r?.places ?? []} onClose={() => setForm(null)}
+        <ServiceForm service={form.service} places={r?.places ?? []} onlyDescription={!full} onClose={() => setForm(null)}
           onSaved={() => { setForm(null); void refresh(); }} />
       )}
     </>

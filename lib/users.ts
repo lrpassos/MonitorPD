@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { HttpError } from './api';
 import { ADMIN_ID, parseSession, SESSION_COOKIE } from './auth';
 import { db } from './db';
-import type { Me, Person } from './types';
+import type { Me, Person, Role } from './types';
 
 /** Pessoas aprovadas ao mesmo tempo, além do administrador. */
 export const MAX_ACTIVE = 5;
@@ -20,7 +20,10 @@ interface UserRow {
   ver: number;
   failed: number;
   lockedUntil: Date | null;
+  role: Role;
 }
+
+const ROLES: Role[] = ['viewer', 'descricao', 'admin'];
 
 export const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -65,23 +68,41 @@ export async function requireUser(opts: { allowMustChange?: boolean } = {}): Pro
   return { admin: false, id: user.id, name: user.name, user };
 }
 
-export async function requireAdmin() {
-  if (!(await requireUser()).admin) throw new HttpError(403, 'Somente o administrador pode fazer isso.');
+/** Dono (APP_PASSWORD) ou conta com acesso ADM total. */
+export const canManage = (who: Who) => who.admin || who.user.role === 'admin';
+
+export async function requireAdmin(): Promise<Who> {
+  const who = await requireUser();
+  if (!canManage(who)) throw new HttpError(403, 'Somente o administrador pode fazer isso.');
+  return who;
+}
+
+/** Atendimentos: quem administra vê e altera tudo; com a permissão "descricao", vê e altera só a descrição. */
+export async function requireServiceAccess(): Promise<{ full: boolean }> {
+  const who = await requireUser();
+  if (canManage(who)) return { full: true };
+  if (!who.admin && who.user.role === 'descricao') return { full: false };
+  throw new HttpError(403, 'Você não tem acesso aos atendimentos.');
 }
 
 /** Dados do topo do app: quem é, o que está fora do ar e, para o administrador, quem aguarda aprovação. */
 export async function getMe(): Promise<Me> {
   const who = await requireUser({ allowMustChange: true });
   const sql = await db();
-  const alarms = await sql<Me['alarms']>`select id, name, host, status, alarm_at as at from np_targets
-    where active and status in ('offline', 'degraded') and alarm_at > now() - interval '24 hours' order by alarm_at desc`;
-  const pending = who.admin ? await sql<{ name: string }[]>`select name from np_users where status = 'pending' order by created_at desc` : [];
-  // Sem ocorrência desde o fim da última (ou desde o primeiro cadastro, se nunca houve). Ocorrência aberta zera.
-  const [quiet] = await sql<{ open: boolean; since: Date | null }[]>`select
-    exists (select 1 from np_incidents where ended_at is null) as open,
-    coalesce((select max(ended_at) from np_incidents), (select min(created_at) from np_targets)) as since`;
+  // As três consultas vão juntas: o banco fica longe, e cada ida e volta custa caro.
+  const [alarms, pending, [quiet]] = await Promise.all([
+    sql<Me['alarms']>`select id, name, host, status, alarm_at as at from np_targets
+      where active and status in ('offline', 'degraded') and alarm_at > now() - interval '24 hours' order by alarm_at desc`,
+    canManage(who) ? sql<{ name: string }[]>`select name from np_users where status = 'pending' order by created_at desc` : Promise.resolve([]),
+    // Sem ocorrência desde o fim da última (ou desde o primeiro cadastro, se nunca houve). Ocorrência aberta zera.
+    sql<{ open: boolean; since: Date | null }[]>`select
+      exists (select 1 from np_incidents where ended_at is null) as open,
+      coalesce((select max(ended_at) from np_incidents), (select min(created_at) from np_targets)) as since`,
+  ]);
   return {
-    admin: who.admin,
+    admin: canManage(who),
+    owner: who.admin,
+    role: who.admin ? 'admin' : who.user.role,
     name: who.name,
     mustChange: !who.admin && who.user.mustChange,
     alarms: [...alarms],
@@ -145,17 +166,29 @@ export async function changePassword(b: Record<string, unknown>): Promise<{ uid:
 
 export async function listPeople(): Promise<Person[]> {
   const sql = await db();
-  return sql<Person[]>`select id, name, email, status, must_change, created_at, last_login from np_users
+  return sql<Person[]>`select id, name, email, role, status, must_change, created_at, last_login from np_users
     order by array_position(array['pending','active','disabled'], status), created_at desc`;
 }
 
-/** approve (também reativa), disable, reset (senha provisória) e delete (também recusa). */
-export async function managePerson(id: unknown, action: unknown): Promise<{ password?: string }> {
+/**
+ * approve (também reativa), disable, reset (senha provisória), delete (também recusa) e role (muda a permissão).
+ * Permissões e contas com acesso ADM total só o dono altera, para ninguém tirar o acesso de quem está acima.
+ */
+export async function managePerson(who: Who, id: unknown, action: unknown, role?: unknown): Promise<{ password?: string }> {
   if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, 'Cadastro inválido.');
   const sql = await db();
+  const [target] = await sql<{ role: Role }[]>`select role from np_users where id = ${id}`;
+  if (!target) throw new HttpError(404, 'Cadastro não encontrado.');
+  if (!who.admin && (action === 'role' || target.role === 'admin')) {
+    throw new HttpError(403, 'Só o dono do app (senha do administrador) muda permissões e contas com acesso ADM total.');
+  }
   let password: string | undefined;
   let done;
-  if (action === 'approve') {
+  if (action === 'role') {
+    if (!ROLES.includes(role as Role)) throw new HttpError(400, 'Permissão inválida.');
+    // Vale no próximo acesso da pessoa (a permissão é lida do banco a cada chamada), sem derrubar a sessão.
+    done = await sql`update np_users set role = ${role as Role} where id = ${id}`;
+  } else if (action === 'approve') {
     done = await sql`update np_users set status = 'active', failed = 0, locked_until = null where id = ${id}
       and (select count(*) from np_users where status = 'active' and id <> ${id}) < ${MAX_ACTIVE}`;
     if (!done.count) throw new HttpError(409, `O limite é de ${MAX_ACTIVE} pessoas ativas. Desative ou exclua alguém antes.`);

@@ -1,13 +1,13 @@
 import { handle, readBody } from '@/lib/api';
 import { createService, serviceReport, servicesCsv } from '@/lib/services';
-import { requireAdmin } from '@/lib/users';
+import { requireAdmin, requireServiceAccess } from '@/lib/users';
 
 export const dynamic = 'force-dynamic';
 
 /** ?from=2026-12-01&to=2026-12-31[&status=resolvido][&format=csv] */
 export const GET = (req: Request) =>
   handle(async () => {
-    await requireAdmin();
+    await requireServiceAccess();
     const q = new URL(req.url).searchParams;
     const r = await serviceReport(q.get('from'), q.get('to'), q.get('status'));
     if (q.get('format') !== 'csv') return r;

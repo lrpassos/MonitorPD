@@ -9,9 +9,10 @@ export const GET = () =>
     return { people: await listPeople(), max: MAX_ACTIVE };
   });
 
+/** { id, action } ou, para mudar a permissão (só o dono), { id, action: 'role', role } */
 export const POST = (req: Request) =>
   handle(async () => {
-    await requireAdmin();
-    const { id, action } = await readBody(req);
-    return managePerson(id, action);
+    const who = await requireAdmin();
+    const { id, action, role } = await readBody(req);
+    return managePerson(who, id, action, role);
   });
