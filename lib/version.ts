@@ -1,7 +1,8 @@
 // Versão exibida no app. Cada atualização soma 0.01 e ganha uma linha no topo de CHANGELOG.
-export const APP_VERSION = '1.23';
+export const APP_VERSION = '1.24';
 
 export const CHANGELOG: { v: string; what: string }[] = [
+  { v: '1.24', what: 'Atendimentos no ADM (só o administrador): registro com data, local, descrição, situação (em aberto, pendente ou resolvido) e valor, com relatório por período, resumo de quantidade e valor total, CSV e impressão em PDF' },
   { v: '1.23', what: 'Manual com prints novos e uma parte só para o administrador (cadastro em lote, manutenção, script de tráfego, canais, contas e prazos de guarda); tela Sobre com Tráfego, relatório semanal e as novidades recentes' },
   { v: '1.22', what: 'Novos tipos de equipamento: Roteador/Câmera e ONT/Câmera, no cadastro e no filtro de grupo do Painel' },
   { v: '1.21', what: 'Cadastro em lote: em "Novo ponto", a opção "Vários de uma vez" cadastra até 50 pontos colando uma lista (nome e IP, só o IP ou uma faixa como 45.226.10.1-20), com prévia linha a linha' },

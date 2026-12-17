@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AdminTabs } from '@/components/AdminTabs';
 import { Icon } from '@/components/Icon';
 import { useMe } from '@/components/Me';
 import { ErrorBox, Loading } from '@/components/ui';
@@ -70,8 +71,9 @@ export default function AdminPage() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold tracking-tight">ADM</h1>
-      <p className="mt-1 mb-5 text-mute">Quem você aprovar vê o painel, os incidentes e os relatórios e recebe alertas, mas não cadastra nem altera pontos.</p>
+      <h1 className="mb-4 text-3xl font-extrabold tracking-tight">ADM</h1>
+      <AdminTabs />
+      <p className="mb-5 text-mute">Quem você aprovar vê o painel, os incidentes e os relatórios e recebe alertas, mas não cadastra nem altera pontos.</p>
       {error && <ErrorBox message={error} onRetry={refresh} />}
       {msg && <p role="alert" className="card mb-4 border-warn/50! p-3">{msg}</p>}
       {temp && (

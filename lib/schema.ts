@@ -136,6 +136,20 @@ create table if not exists np_traffic (
 );
 create index if not exists np_traffic_at on np_traffic (at);
 
+-- v10: atendimentos (só o administrador vê). value em reais, com centavos.
+create table if not exists np_services (
+  id bigserial primary key,
+  day date not null,
+  place text not null,
+  description text not null,
+  status text not null default 'aberto' check (status in ('aberto','pendente','resolvido')),
+  value numeric(12,2) not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists np_services_day on np_services (day desc);
+
+alter table np_services enable row level security;
 alter table np_traffic enable row level security;
 alter table np_users enable row level security;
 alter table np_push enable row level security;

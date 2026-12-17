@@ -1,4 +1,4 @@
-import type { AlertEvent, DiagnosisType, Kind, Method, Status } from './types';
+import type { AlertEvent, DiagnosisType, Kind, Method, ServiceStatus, Status } from './types';
 
 export const KIND_LABEL: Record<Kind, string> = {
   mikrotik: 'MikroTik',
@@ -11,6 +11,19 @@ export const METHOD_LABEL: Record<Method, string> = { tcp: 'TCP', http: 'HTTP', 
 export const STATUS_LABEL: Record<Status, string> = { unknown: 'Aguardando', online: 'Online', degraded: 'Degradado', offline: 'Offline' };
 export const EVENT_LABEL: Record<AlertEvent, string> = { queda: 'Queda', degradacao: 'Degradação', recuperacao: 'Recuperação', teste: 'Teste', semanal: 'Relatório semanal' };
 export const DIAGNOSIS_LABEL: Record<DiagnosisType, string> = { sem_resposta: 'Sem resposta', latencia_alta: 'Latência alta', oscilacao: 'Oscilação' };
+
+export const SERVICE_STATUS_LABEL: Record<ServiceStatus, string> = { aberto: 'Em aberto', pendente: 'Pendente', resolvido: 'Resolvido' };
+
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+export const money = (v: number) => BRL.format(v);
+
+/** AAAA-MM-DD do dia local (sem passar pelo UTC). */
+export function dayKey(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** 2026-12-17 → 17/12/2026 */
+export const dayLabel = (day: string) => day.split('-').reverse().join('/');
 
 export function duration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));

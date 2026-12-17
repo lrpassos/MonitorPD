@@ -214,3 +214,28 @@ export interface Report {
   rows: ReportRow[];
   totals: { uptime: number | null; offlineS: number; maintS: number; avgLatency: number | null; maxLatency: number | null; incidents: number };
 }
+
+// ---------- atendimentos (só o administrador) ----------
+
+export type ServiceStatus = 'aberto' | 'pendente' | 'resolvido';
+
+export interface Service {
+  id: number;
+  day: string; // AAAA-MM-DD
+  place: string;
+  description: string;
+  status: ServiceStatus;
+  value: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ServiceReport {
+  from: string;
+  to: string;
+  generatedAt: string;
+  items: Service[];
+  totals: { count: number; value: number; byStatus: Record<ServiceStatus, { count: number; value: number }> };
+  /** Sugestões para o campo Local: pontos cadastrados e locais já usados. */
+  places: string[];
+}
