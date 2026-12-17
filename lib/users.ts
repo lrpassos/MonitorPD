@@ -77,11 +77,11 @@ export async function requireAdmin(): Promise<Who> {
   return who;
 }
 
-/** Descrição dos pontos: quem administra ou tem a permissão "descricao". */
+/** Nome e descrição dos pontos: quem administra ou tem a permissão "descricao". */
 export async function requireDescriptionEditor() {
   const who = await requireUser();
   if (canManage(who) || (!who.admin && who.user.role === 'descricao')) return;
-  throw new HttpError(403, 'Você não tem permissão para editar a descrição.');
+  throw new HttpError(403, 'Você não tem permissão para editar o nome e a descrição dos pontos.');
 }
 
 /** Dados do topo do app: quem é, o que está fora do ar e, para o administrador, quem aguarda aprovação. */

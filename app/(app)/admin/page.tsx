@@ -78,7 +78,7 @@ export default function AdminPage() {
       <h1 className="mb-4 text-3xl font-extrabold tracking-tight">ADM</h1>
       <AdminTabs />
       <p className="mb-5 text-mute">
-        Quem você aprovar vê o painel, os incidentes e os relatórios e recebe alertas. Em "Permissão" dá para liberar a edição da descrição dos pontos
+        Quem você aprovar vê o painel, os incidentes e os relatórios e recebe alertas. Em "Permissão" dá para liberar a edição do nome e da descrição dos pontos
         (na página de cada ponto) ou o acesso ADM total, e retirar quando quiser.{!me?.owner && ' Permissões e contas com acesso ADM total só o dono do app altera.'}
       </p>
       {error && <ErrorBox message={error} onRetry={refresh} />}

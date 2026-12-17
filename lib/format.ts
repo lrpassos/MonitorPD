@@ -14,7 +14,7 @@ export const DIAGNOSIS_LABEL: Record<DiagnosisType, string> = { sem_resposta: 'S
 
 export const ROLE_LABEL: Record<Role, string> = {
   viewer: 'Somente visualizar',
-  descricao: 'Editar descrição dos pontos',
+  descricao: 'Editar nome e descrição dos pontos',
   admin: 'Acesso ADM total',
 };
 

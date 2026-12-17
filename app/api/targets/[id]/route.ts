@@ -1,5 +1,5 @@
 import { handle, HttpError, readBody } from '@/lib/api';
-import { deleteTarget, detail, getTarget, parseInput, setActive, setDescription, setMaintenance, updateTarget } from '@/lib/targets';
+import { deleteTarget, detail, getTarget, parseInput, setActive, setMaintenance, setNameAndDescription, updateTarget } from '@/lib/targets';
 import { requireAdmin, requireDescriptionEditor, requireUser } from '@/lib/users';
 
 export const dynamic = 'force-dynamic';
@@ -18,14 +18,14 @@ export const PUT = (req: Request, { params }: Ctx) =>
     await updateTarget(target, await parseInput(await readBody(req)));
   });
 
-/** Pausar ou ativar: { active: boolean }. Manutenção: { maintenance: minutos, 0 (sem prazo) ou null (encerrar) }. Descrição: { description } */
+/** Pausar ou ativar: { active: boolean }. Manutenção: { maintenance: minutos, 0 (sem prazo) ou null (encerrar) }. Nome e descrição: { name, description } */
 export const PATCH = (req: Request, { params }: Ctx) =>
   handle(async () => {
     const body = await readBody(req);
-    // Descrição: também quem tem a permissão "Editar descrição dos pontos".
+    // Nome e descrição: também quem tem a permissão "Editar nome e descrição dos pontos".
     if ('description' in body) {
       await requireDescriptionEditor();
-      return setDescription((await getTarget((await params).id)).id, body.description);
+      return setNameAndDescription((await getTarget((await params).id)).id, body.name, body.description);
     }
     await requireAdmin();
     const { active, maintenance } = body;

@@ -96,7 +96,7 @@ export default function TargetPage() {
       </header>
 
       {error && <ErrorBox message={error} onRetry={refresh} />}
-      <TargetDescription id={t.id} value={t.description} canEdit={!!me?.admin || me?.role === 'descricao'} onSaved={refresh} />
+      <TargetDescription id={t.id} name={t.name} value={t.description} canEdit={!!me?.admin || me?.role === 'descricao'} onSaved={refresh} />
       {maintenance && (
         <p className="card mb-4 flex items-center gap-3 border-brand/60! p-4"><span className="text-sky"><Icon name="wrench" size={22} /></span> {maintenanceText(t)} Os alarmes deste ponto estão desligados.</p>
       )}

@@ -118,13 +118,15 @@ export async function setMaintenance(t: Target, minutes: unknown) {
   if (until && !inMaintenance(t)) await createMaintenanceService(t);
 }
 
-/** Descrição livre do ponto; vazio apaga. */
-export async function setDescription(id: string, value: unknown) {
-  if (value !== null && typeof value !== 'string') throw new HttpError(400, 'Descrição inválida.');
-  const text = (value ?? '').trim();
+/** Nome e descrição do ponto (permissão "Editar nome e descrição dos pontos"). Descrição vazia apaga. */
+export async function setNameAndDescription(id: string, name: unknown, description: unknown) {
+  const n = typeof name === 'string' ? name.trim() : '';
+  if (!n || n.length > 80) throw new HttpError(400, 'Informe o nome do ponto (até 80 letras).');
+  if (description !== null && description !== undefined && typeof description !== 'string') throw new HttpError(400, 'Descrição inválida.');
+  const text = (description ?? '').trim();
   if (text.length > 1000) throw new HttpError(400, 'A descrição pode ter até 1000 caracteres.');
   const sql = await db();
-  await sql`update np_targets set description = ${text || null} where id = ${id}`;
+  await sql`update np_targets set name = ${n}, description = ${text || null} where id = ${id}`;
 }
 
 export async function updateTarget(old: Target, i: TargetInput) {
