@@ -24,6 +24,8 @@ export interface Target extends TargetInput {
   trafficOn: boolean;
   /** último envio de contadores pelo MikroTik */
   trafficAt: string | null;
+  /** texto livre sobre o equipamento (local, contato, observações) */
+  description: string | null;
   id: string;
   active: boolean;
   status: Status;
@@ -153,7 +155,7 @@ export interface AlertsInfo {
   rows: AlertRow[];
 }
 
-/** viewer: só vê | descricao: edita a descrição dos atendimentos | admin: acesso ADM total */
+/** viewer: só vê | descricao: edita a descrição dos pontos monitorados | admin: acesso ADM total */
 export type Role = 'viewer' | 'descricao' | 'admin';
 
 export interface Person {

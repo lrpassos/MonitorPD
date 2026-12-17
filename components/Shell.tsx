@@ -41,9 +41,7 @@ function Badge({ n }: { n: number }) {
 function Layout({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { me } = useMe();
-  // ADM completo para quem administra; quem só edita descrição vê apenas os Atendimentos.
-  const nav = me?.admin ? [...NAV, ['/admin', 'ADM', 'users']]
-    : me?.role === 'descricao' ? [...NAV, ['/admin/atendimentos', 'Atendimentos', 'wrench']] : NAV;
+  const nav = me?.admin ? [...NAV, ['/admin', 'ADM', 'users']] : NAV;
   const active = (href: string) => (href === '/' ? path === '/' || path.startsWith('/pontos') : path.startsWith(href));
   const badge = (href: string) => href === '/admin' && <Badge n={me?.pending.length ?? 0} />;
 

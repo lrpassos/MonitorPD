@@ -64,14 +64,6 @@ export async function updateService(id: string, b: Record<string, unknown>) {
   if (!r.count) throw new HttpError(404, 'Atendimento não encontrado.');
 }
 
-/** Permissão "descrição": muda só o texto. */
-export async function updateServiceDescription(id: string, description: unknown) {
-  const text_ = text(description, 'a descrição', 2000);
-  const sql = await db();
-  const r = await sql`update np_services set description = ${text_}, updated_at = now() where id = ${serviceId(id)}`;
-  if (!r.count) throw new HttpError(404, 'Atendimento não encontrado.');
-}
-
 export async function deleteService(id: string) {
   const sql = await db();
   const r = await sql`delete from np_services where id = ${serviceId(id)}`;

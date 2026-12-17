@@ -77,12 +77,11 @@ export async function requireAdmin(): Promise<Who> {
   return who;
 }
 
-/** Atendimentos: quem administra vê e altera tudo; com a permissão "descricao", vê e altera só a descrição. */
-export async function requireServiceAccess(): Promise<{ full: boolean }> {
+/** Descrição dos pontos: quem administra ou tem a permissão "descricao". */
+export async function requireDescriptionEditor() {
   const who = await requireUser();
-  if (canManage(who)) return { full: true };
-  if (!who.admin && who.user.role === 'descricao') return { full: false };
-  throw new HttpError(403, 'Você não tem acesso aos atendimentos.');
+  if (canManage(who) || (!who.admin && who.user.role === 'descricao')) return;
+  throw new HttpError(403, 'Você não tem permissão para editar a descrição.');
 }
 
 /** Dados do topo do app: quem é, o que está fora do ar e, para o administrador, quem aguarda aprovação. */

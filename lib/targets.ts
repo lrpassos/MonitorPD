@@ -118,6 +118,15 @@ export async function setMaintenance(t: Target, minutes: unknown) {
   if (until && !inMaintenance(t)) await createMaintenanceService(t);
 }
 
+/** Descrição livre do ponto; vazio apaga. */
+export async function setDescription(id: string, value: unknown) {
+  if (value !== null && typeof value !== 'string') throw new HttpError(400, 'Descrição inválida.');
+  const text = (value ?? '').trim();
+  if (text.length > 1000) throw new HttpError(400, 'A descrição pode ter até 1000 caracteres.');
+  const sql = await db();
+  await sql`update np_targets set description = ${text || null} where id = ${id}`;
+}
+
 export async function updateTarget(old: Target, i: TargetInput) {
   const sql = await db();
   await sql`update np_targets set name = ${i.name}, kind = ${i.kind}, host = ${i.host}, method = ${i.method}, port = ${i.port},

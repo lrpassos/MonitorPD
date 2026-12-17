@@ -22,10 +22,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Novo atendimento ou edição de um existente. */
-export function ServiceForm({ service, places, onlyDescription = false, onClose, onSaved }: {
-  service?: Service; places: string[]; onlyDescription?: boolean; onClose: () => void; onSaved: () => void;
-}) {
-  const lock = onlyDescription; // permissão "descrição": os outros campos ficam só para leitura
+export function ServiceForm({ service, places, onClose, onSaved }: { service?: Service; places: string[]; onClose: () => void; onSaved: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [f, setF] = useState(() => ({
     day: service?.day ?? dayKey(),
@@ -59,21 +56,21 @@ export function ServiceForm({ service, places, onlyDescription = false, onClose,
       <form onSubmit={submit} className="space-y-4 p-5 sm:p-7">
         <div className="flex items-center justify-between">
           <h2 id="service-title" className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
-            <span className="text-sky"><Icon name="wrench" size={24} /></span> {lock ? 'Editar descrição' : service ? 'Editar atendimento' : 'Novo atendimento'}
+            <span className="text-sky"><Icon name="wrench" size={24} /></span> {service ? 'Editar atendimento' : 'Novo atendimento'}
           </h2>
           <button type="button" className="grid size-10 place-items-center rounded-full text-mute hover:text-ink" aria-label="Fechar" disabled={busy} onClick={onClose}><Icon name="close" size={20} /></button>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Data">
-            <input className="field" type="date" required disabled={lock} value={f.day} onChange={(e) => set({ day: e.target.value })} />
+            <input className="field" type="date" required value={f.day} onChange={(e) => set({ day: e.target.value })} />
           </Field>
           <Field label="Valor (R$)">
-            <input className="field" inputMode="decimal" placeholder="0,00" disabled={lock} value={f.value} onChange={(e) => set({ value: e.target.value.replace(/[^\d.,]/g, '') })} />
+            <input className="field" inputMode="decimal" placeholder="0,00" value={f.value} onChange={(e) => set({ value: e.target.value.replace(/[^\d.,]/g, '') })} />
           </Field>
         </div>
         <Field label="Local">
-          <input className="field" required disabled={lock} maxLength={120} list="service-places" placeholder="Ex.: Loja Centro" value={f.place} onChange={(e) => set({ place: e.target.value })} />
+          <input className="field" required maxLength={120} list="service-places" placeholder="Ex.: Loja Centro" value={f.place} onChange={(e) => set({ place: e.target.value })} />
           <datalist id="service-places">{places.map((p) => <option key={p} value={p} />)}</datalist>
         </Field>
         <Field label="Descrição do atendimento">
@@ -84,7 +81,7 @@ export function ServiceForm({ service, places, onlyDescription = false, onClose,
           <legend className="mb-1.5 text-sm font-semibold">Situação</legend>
           <div className="grid grid-cols-3 gap-2">
             {(Object.keys(SERVICE_STATUS_LABEL) as ServiceStatus[]).map((s) => (
-              <button key={s} type="button" disabled={lock} aria-pressed={f.status === s} onClick={() => set({ status: s })}
+              <button key={s} type="button" aria-pressed={f.status === s} onClick={() => set({ status: s })}
                 className={`btn px-2! ${f.status === s ? SERVICE_TONE[s] : 'text-mute'}`}>{SERVICE_STATUS_LABEL[s]}</button>
             ))}
           </div>

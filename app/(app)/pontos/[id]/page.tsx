@@ -9,6 +9,7 @@ import { IncidentList } from '@/components/IncidentList';
 import { MaintenanceDialog, maintenanceText } from '@/components/Maintenance';
 import { useMe } from '@/components/Me';
 import { PingDialog } from '@/components/PingDialog';
+import { TargetDescription } from '@/components/TargetDescription';
 import { TargetForm } from '@/components/TargetForm';
 import { ErrorBox, Loading, StatusPill } from '@/components/ui';
 import { ago, dateTime, inMaintenance, KIND_LABEL, METHOD_LABEL, ms, percent } from '@/lib/format';
@@ -95,6 +96,7 @@ export default function TargetPage() {
       </header>
 
       {error && <ErrorBox message={error} onRetry={refresh} />}
+      <TargetDescription id={t.id} value={t.description} canEdit={!!me?.admin || me?.role === 'descricao'} onSaved={refresh} />
       {maintenance && (
         <p className="card mb-4 flex items-center gap-3 border-brand/60! p-4"><span className="text-sky"><Icon name="wrench" size={22} /></span> {maintenanceText(t)} Os alarmes deste ponto estão desligados.</p>
       )}

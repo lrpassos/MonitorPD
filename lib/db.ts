@@ -24,7 +24,7 @@ function connect(): Sql {
 }
 
 /** Aumente quando mudar lib/schema.ts ou precisar ajustar dados uma única vez. */
-const SCHEMA_VERSION = 11; // 11: permissão das contas (np_users.role) | 10: tabela de atendimentos | 9: tipos Roteador/Câmera e ONT/Câmera | 8: refaz a 7 (colunas de tráfego), que foi marcada sem rodar num deploy parcial
+const SCHEMA_VERSION = 12; // 12: descrição dos pontos | 11: permissão das contas (np_users.role) | 10: tabela de atendimentos | 9: tipos Roteador/Câmera e ONT/Câmera | 8: refaz a 7 (colunas de tráfego), que foi marcada sem rodar num deploy parcial
 
 /** Uma consulta só (o banco fica longe). Banco novo, sem np_meta ou sem a coluna value, dá erro e conta como versão 0. */
 async function currentVersion(sql: Sql): Promise<number> {
