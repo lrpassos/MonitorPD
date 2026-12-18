@@ -161,12 +161,16 @@ export async function overview(): Promise<Overview> {
     sql<{ targetId: string; monitored: number; offline: number }[]>`select target_id, sum(monitored_s) as monitored, sum(offline_s) as offline
       from np_daily where day >= date_trunc('month', now() at time zone ${TZ})::date group by target_id`,
     sql<{ at: string }[]>`select at from np_meta where key = 'cron'`,
-    // última ocorrência que tocou o dia de hoje (começou, terminou ou segue aberta); à meia-noite some sozinha
-    sql<{ targetId: string; diagnosis: DiagnosisType }[]>`select distinct on (target_id) target_id, diagnosis from np_incidents
+    // ocorrências que tocaram o dia de hoje (começou, terminou ou segue aberta); à meia-noite somem sozinhas.
+    // "last" = tipo da mais recente (cor do card); "kinds" = todos os tipos do dia (filtros)
+    sql<{ targetId: string; last: DiagnosisType; kinds: DiagnosisType[] }[]>`select target_id,
+        (array_agg(diagnosis order by started_at desc, id desc))[1] as last,
+        array_agg(distinct diagnosis) as kinds
+      from np_incidents
       where coalesce(ended_at, now()) >= (date_trunc('day', now() at time zone ${TZ}) at time zone ${TZ})
-      order by target_id, started_at desc, id desc`,
+      group by target_id`,
   ]);
-  const dayMarks = new Map(marks.map((m) => [m.targetId, m.diagnosis]));
+  const dayMarks = new Map(marks.map((m) => [m.targetId, m]));
   const ratio = (m: number, off: number) => (m > 0 ? 1 - off / m : null);
   const byTarget = new Map<string, Reading[]>(targets.map((t) => [t.id, []]));
   for (const { targetId, ...r } of readings) byTarget.get(targetId)?.push(r);
@@ -181,7 +185,8 @@ export async function overview(): Promise<Overview> {
         readings: list,
         uptimeMonth: m ? ratio(m.monitored, m.offline) : null,
         summary: t.diagnosis ? summarize(t.diagnosis, t, newestFirst(list)) : null,
-        dayMark: dayMarks.get(t.id) ?? null,
+        dayMark: dayMarks.get(t.id)?.last ?? null,
+        dayKinds: dayMarks.get(t.id)?.kinds ?? [],
       };
     }),
   };

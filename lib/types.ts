@@ -66,6 +66,8 @@ export interface OverviewTarget extends Target {
   summary: string | null;
   /** Tipo da última ocorrência de hoje (fuso do app): pinta o contorno do card até 23:59. */
   dayMark: DiagnosisType | null;
+  /** Todos os tipos de ocorrência que o ponto teve hoje (filtros "Hoje" do Painel). */
+  dayKinds: DiagnosisType[];
 }
 
 export interface Overview {

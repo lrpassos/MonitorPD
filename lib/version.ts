@@ -1,7 +1,8 @@
 // Versão exibida no app. Cada atualização soma 0.01 e ganha uma linha no topo de CHANGELOG.
-export const APP_VERSION = '1.26';
+export const APP_VERSION = '1.27';
 
 export const CHANGELOG: { v: string; what: string }[] = [
+  { v: '1.27', what: 'Filtro "Hoje" no Painel: botões Latência e Queda mostram quem teve latência alta ou queda em algum momento do dia, com a quantidade de cada um. Funciona junto com o grupo e a busca' },
   { v: '1.26', what: 'Cards do Painel com o contorno da última ocorrência do dia: vermelho para queda, amarelo brilhante para latência alta ou oscilação. A cor fica até 23:59 e depois volta ao azul até a próxima ocorrência' },
   { v: '1.25', what: 'Painel abre na hora com os últimos dados guardados no aparelho e se atualiza em seguida (aviso "Atualizando…"; alarmes sempre vêm do servidor), e o servidor responde mais rápido ao abrir o app. Permissões por conta em ADM > Contas (só o dono altera): somente visualizar, editar nome e descrição dos pontos ou acesso ADM total, que podem ser dadas e retiradas a qualquer momento. Campo Descrição na página de cada ponto' },
   { v: '1.24', what: 'Atendimentos no ADM (só o administrador): registro com data, local, descrição, situação (em aberto, pendente ou resolvido) e valor, com relatório por período, resumo de quantidade e valor total, CSV e impressão em PDF. Colocar um ponto em manutenção já abre um atendimento (valor zero, em aberto)' },

@@ -7,6 +7,14 @@ import { Icon } from './Icon';
 import { TargetCard } from './TargetCard';
 
 const PER_PAGE = 12;
+
+/** Filtro "Hoje": quem teve latência alta ou queda em algum momento do dia. */
+type DayFilter = '' | 'latencia_alta' | 'sem_resposta';
+const DAY_FILTERS: { value: DayFilter; label: string; dot?: string; on: string }[] = [
+  { value: '', label: 'Todos', on: 'border-brand bg-brand/20 text-ink' },
+  { value: 'latencia_alta', label: 'Latência', dot: 'bg-[#ffe14d]', on: 'border-[#ffe14d] bg-[#ffe14d]/15 text-ink' },
+  { value: 'sem_resposta', label: 'Queda', dot: 'bg-bad', on: 'border-bad bg-bad/15 text-ink' },
+];
 const KEY = 'np-group';
 const KINDS = Object.keys(KIND_LABEL) as Kind[];
 
@@ -27,6 +35,7 @@ export function TargetList({ targets, onChange }: { targets: OverviewTarget[]; o
   const [query, setQuery] = useState('');
   const [wanted, setWanted] = useState(0);
   const [group, setGroup] = useState<Kind | ''>('');
+  const [today, setToday] = useState<DayFilter>('');
 
   // Lembra o último grupo escolhido neste aparelho.
   useEffect(() => {
@@ -44,8 +53,11 @@ export function TargetList({ targets, onChange }: { targets: OverviewTarget[]; o
   };
 
   const inGroup = group ? targets.filter((t) => t.kind === group) : targets;
+  const hadToday = (t: OverviewTarget, f: Exclude<DayFilter, ''>) => (t.dayKinds ?? []).includes(f);
+  const counts = { latencia_alta: inGroup.filter((t) => hadToday(t, 'latencia_alta')).length, sem_resposta: inGroup.filter((t) => hadToday(t, 'sem_resposta')).length };
+  const inDay = today ? inGroup.filter((t) => hadToday(t, today)) : inGroup;
   const words = plain(query).split(/\s+/).filter(Boolean);
-  const found = inGroup.filter((t) => {
+  const found = inDay.filter((t) => {
     const text = plain(`${t.name} ${t.host}`);
     return words.every((w) => text.includes(w));
   });
@@ -61,7 +73,7 @@ export function TargetList({ targets, onChange }: { targets: OverviewTarget[]; o
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-xl font-bold">
             {group ? KIND_LABEL[group] : 'Pontos monitorados'}{' '}
-            <span className="text-base font-semibold text-mute">({words.length ? `${found.length} de ${inGroup.length}` : inGroup.length})</span>
+            <span className="text-base font-semibold text-mute">({words.length || today ? `${found.length} de ${inGroup.length}` : inGroup.length})</span>
           </h2>
           {pages > 1 && (
             <nav aria-label="Páginas (topo)" className="flex items-center gap-1 rounded-full border border-line bg-panel/60 px-1 py-0.5">
@@ -90,6 +102,22 @@ export function TargetList({ targets, onChange }: { targets: OverviewTarget[]; o
         </div>
       </div>
 
+      <div role="group" aria-label="Ocorrências de hoje" className="mb-3 flex flex-wrap items-center gap-2">
+        <span className="text-sm font-semibold text-mute">Hoje:</span>
+        {DAY_FILTERS.map((f) => {
+          const n = f.value ? counts[f.value] : null;
+          const on = today === f.value;
+          return (
+            <button key={f.value || 'todos'} type="button" aria-pressed={on} disabled={n === 0 && !on}
+              onClick={() => { setToday(on && f.value ? '' : f.value); setWanted(0); }}
+              className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-bold transition-colors disabled:opacity-35 ${on ? f.on : 'border-line bg-panel/60 hover:bg-panel'}`}>
+              {f.dot && <span className={`size-2.5 rounded-full ${f.dot}`} aria-hidden />}
+              {f.label}{n !== null && <span className="font-semibold opacity-80">({n})</span>}
+            </button>
+          );
+        })}
+      </div>
+
       {hidden.length > 0 && (
         <button type="button" onClick={() => pick('')} className="card mb-3 flex w-full items-center gap-3 border-bad/50! p-3 text-left text-sm">
           <span className="text-bad"><Icon name="alert" size={20} /></span>
@@ -98,7 +126,7 @@ export function TargetList({ targets, onChange }: { targets: OverviewTarget[]; o
       )}
 
       {found.length === 0 ? (
-        <p className="card p-6 text-mute">{words.length ? `Nenhum ponto encontrado com "${query.trim()}".` : 'Nenhum equipamento deste grupo.'}</p>
+        <p className="card p-6 text-mute">{words.length ? `Nenhum ponto encontrado com "${query.trim()}".` : today ? 'Nenhum ponto com essa ocorrência hoje.' : 'Nenhum equipamento deste grupo.'}</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {found.slice(first, first + PER_PAGE).map((t) => <TargetCard key={t.id} t={t} onChange={onChange} />)}
