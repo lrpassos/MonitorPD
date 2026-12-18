@@ -64,6 +64,8 @@ export interface OverviewTarget extends Target {
   readings: Reading[]; // da mais antiga para a mais nova
   uptimeMonth: number | null;
   summary: string | null;
+  /** Tipo da última ocorrência de hoje (fuso do app): pinta o contorno do card até 23:59. */
+  dayMark: DiagnosisType | null;
 }
 
 export interface Overview {

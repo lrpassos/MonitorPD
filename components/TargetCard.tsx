@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ago, DIAGNOSIS_LABEL, inMaintenance, KIND_LABEL, ms, percent } from '@/lib/format';
-import type { OverviewTarget } from '@/lib/types';
+import type { DiagnosisType, OverviewTarget } from '@/lib/types';
 import { send } from '@/lib/useApi';
 import { PulseBars } from './Charts';
 import { Icon } from './Icon';
@@ -18,12 +18,22 @@ const GLOW = {
   offline: 'border-bad/50! shadow-[0_0_28px_rgb(255_107_120/0.16)]',
 };
 
+// Contorno pela última ocorrência do dia: fica até 23:59 e depois volta ao azul normal.
+const YELLOW = 'border-[#ffe14d]! shadow-[inset_0_0_0_1px_#ffe14d,0_0_26px_rgb(255_225_77/0.45)]';
+const DAY_MARK: Record<DiagnosisType, string> = {
+  sem_resposta: 'border-bad! shadow-[inset_0_0_0_1px_var(--color-bad),0_0_26px_rgb(255_107_120/0.45)]',
+  latencia_alta: YELLOW,
+  oscilacao: YELLOW,
+};
+
 export function TargetCard({ t, onChange }: { t: OverviewTarget; onChange: () => void }) {
   const { me } = useMe();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [planning, setPlanning] = useState(false);
   const maintenance = t.active && inMaintenance(t);
+  const mark = t.active && t.dayMark ? DAY_MARK[t.dayMark] : null;
+  const outline = maintenance ? 'border-brand/60!' : mark ?? GLOW[t.active ? t.status : 'unknown'];
 
   async function check() {
     setBusy(true);
@@ -39,7 +49,8 @@ export function TargetCard({ t, onChange }: { t: OverviewTarget; onChange: () =>
   }
 
   return (
-    <article className={`card relative flex min-w-0 flex-col p-3.5 transition-transform hover:-translate-y-0.5 ${maintenance ? 'border-brand/60!' : GLOW[t.active ? t.status : 'unknown']}`}>
+    <article className={`card relative flex min-w-0 flex-col p-3.5 transition-transform hover:-translate-y-0.5 ${outline}`}
+      title={mark && t.dayMark ? `Última ocorrência de hoje: ${DIAGNOSIS_LABEL[t.dayMark]}` : undefined}>
       <div className="flex items-center gap-2.5">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-linear-to-br from-brand to-royal text-white" title={KIND_LABEL[t.kind]}><Icon name={t.kind} size={20} /></span>
         <div className="min-w-0 flex-1 leading-tight">

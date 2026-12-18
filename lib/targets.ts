@@ -5,7 +5,7 @@ import { inMaintenance, OPEN_YEAR } from './format';
 import { cleanHost, HostError, resolvePublic } from './ip';
 import { channels } from './notify';
 import { createMaintenanceService } from './services';
-import type { DayStat, Incident, Kind, Method, Overview, OverviewTarget, Reading, Target, TargetDetail, TargetInput } from './types';
+import type { DayStat, DiagnosisType, Incident, Kind, Method, Overview, OverviewTarget, Reading, Target, TargetDetail, TargetInput } from './types';
 
 const KINDS: Kind[] = ['mikrotik', 'roteador', 'roteador_camera', 'ont_camera', 'outro'];
 const METHODS: Method[] = ['tcp', 'http', 'https', 'icmp'];
@@ -153,7 +153,7 @@ const newestFirst = (r: Reading[]) => [...r].reverse().slice(0, WINDOW);
 
 export async function overview(): Promise<Overview> {
   const sql = await db();
-  const [targets, readings, months, [meta]] = await Promise.all([
+  const [targets, readings, months, [meta], marks] = await Promise.all([
     sql<Target[]>`select * from np_targets order by name`,
     sql<(Reading & { targetId: string })[]>`select r.target_id, r.at, r.ok, r.latency_ms, r.error from np_targets t
       cross join lateral (select * from np_readings where target_id = t.id and at >= t.baseline_at order by at desc, id desc limit 30) r
@@ -161,7 +161,12 @@ export async function overview(): Promise<Overview> {
     sql<{ targetId: string; monitored: number; offline: number }[]>`select target_id, sum(monitored_s) as monitored, sum(offline_s) as offline
       from np_daily where day >= date_trunc('month', now() at time zone ${TZ})::date group by target_id`,
     sql<{ at: string }[]>`select at from np_meta where key = 'cron'`,
+    // última ocorrência que tocou o dia de hoje (começou, terminou ou segue aberta); à meia-noite some sozinha
+    sql<{ targetId: string; diagnosis: DiagnosisType }[]>`select distinct on (target_id) target_id, diagnosis from np_incidents
+      where coalesce(ended_at, now()) >= (date_trunc('day', now() at time zone ${TZ}) at time zone ${TZ})
+      order by target_id, started_at desc, id desc`,
   ]);
+  const dayMarks = new Map(marks.map((m) => [m.targetId, m.diagnosis]));
   const ratio = (m: number, off: number) => (m > 0 ? 1 - off / m : null);
   const byTarget = new Map<string, Reading[]>(targets.map((t) => [t.id, []]));
   for (const { targetId, ...r } of readings) byTarget.get(targetId)?.push(r);
@@ -176,6 +181,7 @@ export async function overview(): Promise<Overview> {
         readings: list,
         uptimeMonth: m ? ratio(m.monitored, m.offline) : null,
         summary: t.diagnosis ? summarize(t.diagnosis, t, newestFirst(list)) : null,
+        dayMark: dayMarks.get(t.id) ?? null,
       };
     }),
   };
